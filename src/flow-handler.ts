@@ -9,6 +9,7 @@ import {
   type CartItem,
 } from './cart.js';
 import { parseEntrega } from './entrega.js';
+import { buscarFotoBase64 } from './fotos.js';
 import { calcularVuelto } from './pago.js';
 
 export interface FlowRequestBody {
@@ -151,6 +152,8 @@ function construirProducto(
   const producto = buscarProducto(productoId);
   if (!producto) return construirMenu(cartJson);
 
+  const fotoB64 = buscarFotoBase64(productoId);
+
   return {
     screen: 'PRODUCTO',
     data: {
@@ -160,6 +163,8 @@ function construirProducto(
       nombre: producto.nombre,
       descripcion: producto.descripcion,
       precio_texto: `S/${producto.precio}`,
+      mostrar_foto: fotoB64 !== undefined,
+      foto_b64: fotoB64 ?? '',
       mostrar_presa: producto.requiere_presa === true,
       mostrar_cremas: producto.lleva_cremas === true,
       cremas_max_texto: 'Escribe que cremas quieres, ej. "solo mayonesa" o "sin aji".',

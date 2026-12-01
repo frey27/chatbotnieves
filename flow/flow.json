@@ -209,6 +209,14 @@
           "type": "string",
           "__example__": "S/13"
         },
+        "mostrar_foto": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "foto_b64": {
+          "type": "string",
+          "__example__": ""
+        },
         "mostrar_presa": {
           "type": "boolean",
           "__example__": false
@@ -253,6 +261,19 @@
       "layout": {
         "type": "SingleColumnLayout",
         "children": [
+          {
+            "type": "If",
+            "condition": "${data.mostrar_foto} == true",
+            "then": [
+              {
+                "type": "Image",
+                "src": "${data.foto_b64}",
+                "width": 200,
+                "height": 200,
+                "scale-type": "cover"
+              }
+            ]
+          },
           {
             "type": "TextHeading",
             "text": "${data.nombre}"

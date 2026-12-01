@@ -113,6 +113,8 @@ const productoScreen = {
     nombre: { type: 'string', __example__: '1/8 de pollo' },
     descripcion: { type: 'string', __example__: 'Incluye papas, ensalada y cremas.' },
     precio_texto: { type: 'string', __example__: 'S/13' },
+    mostrar_foto: { type: 'boolean', __example__: false },
+    foto_b64: { type: 'string', __example__: '' },
     mostrar_presa: { type: 'boolean', __example__: false },
     mostrar_cremas: { type: 'boolean', __example__: false },
     cremas_max_texto: { type: 'string', __example__: 'Elige hasta 5 cremas en total.' },
@@ -127,6 +129,11 @@ const productoScreen = {
   layout: {
     type: 'SingleColumnLayout',
     children: [
+      {
+        type: 'If',
+        condition: '${data.mostrar_foto} == true',
+        then: [{ type: 'Image', src: '${data.foto_b64}', width: 200, height: 200, 'scale-type': 'cover' }],
+      },
       textHeading('${data.nombre}'),
       textBody('${data.descripcion}'),
       textBody('${data.precio_texto}'),
