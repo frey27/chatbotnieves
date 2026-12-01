@@ -8,6 +8,7 @@ import {
   validarNuevoItem,
   type CartItem,
 } from './cart.js';
+import { parseEntrega } from './entrega.js';
 import { calcularVuelto } from './pago.js';
 
 export interface FlowRequestBody {
@@ -308,7 +309,15 @@ function manejarPago(data: Record<string, unknown>): ScreenResponse {
   const cartJson = getString(data, 'cart_json') ?? '[]';
   const entregaJson = getString(data, 'entrega_json') ?? '{}';
   const metodo = getString(data, 'metodo') ?? '';
-  const { total } = calcularCarrito(parseCart(cartJson));
+  const items = parseCart(cartJson);
+  const { total } = calcularCarrito(items);
+
+  // entrega_json viaja por el cliente: se revalida aqui, no solo al crearlo en
+  // ENTREGA, para que un valor manipulado a mano no se cuele saltandose, por
+  // ejemplo, la regla de "promo solo delivery".
+  if (!parseEntrega(entregaJson, items)) {
+    return construirEntrega(cartJson, 'Revisa los datos de entrega antes de continuar.');
+  }
 
   if (!metodo) return construirPago(cartJson, entregaJson, 'Elige un metodo de pago.');
 
@@ -337,8 +346,11 @@ function manejarPago(data: Record<string, unknown>): ScreenResponse {
 // ---------- RESUMEN ----------
 
 function construirResumen(cartJson: string, entregaJson: string, pagoJson: string): ScreenResponse {
-  const { lines, total } = calcularCarrito(parseCart(cartJson));
-  const entrega = JSON.parse(entregaJson) as { nombre: string; tipo_entrega: string; direccion: string; referencia: string };
+  const items = parseCart(cartJson);
+  const { lines, total } = calcularCarrito(items);
+  // manejarPago ya valido entrega_json antes de llegar aqui; se vuelve a
+  // comprobar por si esta funcion se llama alguna vez desde otro lado.
+  const entrega = parseEntrega(entregaJson, items) ?? { nombre: '', tipo_entrega: 'recojo' as const, direccion: '', referencia: '' };
   const pago = JSON.parse(pagoJson) as Record<string, unknown>;
 
   const lineasTexto = lines

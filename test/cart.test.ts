@@ -55,6 +55,31 @@ describe('validarNuevoItem', () => {
   it('rechaza un producto desconocido', () => {
     expect(validarNuevoItem({ productoId: 'no-existe', cantidad: 1 })).toMatch(/no encontrado/i);
   });
+
+  it('rechaza cremas en un producto que no las admite', () => {
+    const error = validarNuevoItem({ productoId: 'salchinuggets', cantidad: 1, cremas: { mayonesa: 1 } });
+    expect(error).toMatch(/no admite cremas/);
+  });
+
+  it('rechaza una opcion que no pertenece al producto', () => {
+    const error = validarNuevoItem({ productoId: 'gaseosa_1l', cantidad: 1, opcion: 'Pepsi' });
+    expect(error).toMatch(/opcion invalida/i);
+  });
+});
+
+describe('calcularCarrito revalida la estructura (no solo el precio)', () => {
+  it('descarta una linea con cremas manipuladas a mano que exceden el limite', () => {
+    const cartJson = JSON.stringify([{ productoId: 'octavo_pollo', cantidad: 1, cremas: { mayonesa: 10 } }]);
+    const { lines, total } = calcularCarrito(parseCart(cartJson));
+    expect(lines).toHaveLength(0);
+    expect(total).toBe(0);
+  });
+
+  it('descarta un 1/4 de pollo sin presa aunque venga armado a mano en el cart_json', () => {
+    const cartJson = JSON.stringify([{ productoId: 'cuarto_pollo', cantidad: 1 }]);
+    const { lines } = calcularCarrito(parseCart(cartJson));
+    expect(lines).toHaveLength(0);
+  });
 });
 
 describe('calcularCarrito', () => {
