@@ -40,7 +40,19 @@ export async function sendFlowWelcomeMessage(to: string): Promise<void> {
   );
 
   if (!res.ok) {
-    const errorBody = await res.text();
-    throw new Error(`WhatsApp API respondió ${res.status}: ${errorBody}`);
+    // No se incluye el cuerpo crudo de la respuesta: puede traer de vuelta datos
+    // de la petición (p. ej. el número de teléfono destino) y terminaría en logs.
+    // Solo se usan los campos de diagnóstico de Meta pensados para desarrolladores.
+    let detail = `status ${res.status}`;
+    try {
+      const parsed = (await res.json()) as { error?: { code?: number; type?: string; fbtrace_id?: string } };
+      if (parsed.error) {
+        const { code, type, fbtrace_id } = parsed.error;
+        detail = `status ${res.status}, code ${code ?? '?'}, type ${type ?? '?'}, fbtrace_id ${fbtrace_id ?? '?'}`;
+      }
+    } catch {
+      // cuerpo no era JSON; nos quedamos solo con el status
+    }
+    throw new Error(`WhatsApp API respondió con error: ${detail}`);
   }
 }
