@@ -60,8 +60,11 @@ function construirMenu(cartJson: string): ScreenResponse {
   const items: Record<string, unknown>[] = [];
 
   for (const promo of carta.promos) {
+    // La promo (pollo entero + gaseosa) reusa la foto del pollo entero.
+    const foto = buscarFotoBase64(promo.id) ?? buscarFotoBase64('pollo_entero');
     items.push({
       id: promo.id,
+      ...(foto ? { start: { image: foto } } : {}),
       'main-content': { title: `${EMOJI_PROMO} ${promo.nombre}`, metadata: `S/${promo.precio}` },
       'on-click-action': { name: 'data_exchange', payload: { selected: `promo:${promo.id}`, cart_json: cartJson } },
     });
@@ -105,14 +108,18 @@ function construirCategoria(categoriaId: string, cartJson: string): ScreenRespon
   if (!categoria) return construirMenu(cartJson);
 
   const emojiCategoria = EMOJI_CATEGORIA[categoriaId] ?? '🍽️';
-  const items: Record<string, unknown>[] = categoria.productos.map((p) => ({
-    id: p.id,
-    'main-content': { title: `${emojiCategoria} ${p.nombre}`, metadata: `S/${p.precio}` },
-    'on-click-action': {
-      name: 'data_exchange',
-      payload: { selected: `producto:${p.id}`, categoria_id: categoriaId, cart_json: cartJson },
-    },
-  }));
+  const items: Record<string, unknown>[] = categoria.productos.map((p) => {
+    const foto = buscarFotoBase64(p.id);
+    return {
+      id: p.id,
+      ...(foto ? { start: { image: foto } } : {}),
+      'main-content': { title: `${emojiCategoria} ${p.nombre}`, metadata: `S/${p.precio}` },
+      'on-click-action': {
+        name: 'data_exchange',
+        payload: { selected: `producto:${p.id}`, categoria_id: categoriaId, cart_json: cartJson },
+      },
+    };
+  });
 
   const cart = parseCart(cartJson);
   if (cart.length > 0) {
@@ -217,67 +224,67 @@ function manejarProducto(data: Record<string, unknown>): ScreenResponse {
 }
 
 // ---------- CARRITO ----------
+// Es una lista (como MENU/CATEGORIA) para poder mostrar la foto de cada
+// producto; tocar una linea la quita del carrito. "Seguir agregando" y
+// "Continuar" van como items mas de la lista (NavigationList no admite Footer
+// ni otros componentes en la misma pantalla).
 
-function construirCarrito(cartJson: string, errorMensaje = ''): ScreenResponse {
+function construirCarrito(cartJson: string): ScreenResponse {
   const { lines, total } = calcularCarrito(parseCart(cartJson));
-  const lineasTexto =
-    lines.length === 0
-      ? '_Tu carrito esta vacio._'
-      : lines
-          .map((line) => {
-            const detalle = describirLinea(line);
-            return `*${line.item.cantidad} x ${line.producto.nombre}*${detalle ? ` - ${detalle}` : ''}\nS/${line.subtotal}`;
-          })
-          .join('\n\n');
 
-  return {
-    screen: 'CARRITO',
-    data: {
-      cart_json: cartJson,
-      lineas_texto: lineasTexto,
-      total_texto: `Total: S/${total}`,
-      error_mensaje: errorMensaje,
-    },
-  };
+  const items: Record<string, unknown>[] = lines.map((line, index) => {
+    const foto = buscarFotoBase64(line.item.productoId);
+    const detalle = describirLinea(line);
+    return {
+      id: String(index),
+      ...(foto ? { start: { image: foto } } : {}),
+      'main-content': {
+        title: `${line.item.cantidad} x ${line.producto.nombre}`,
+        // 20 caracteres de limite en NavigationList: se recorta, el detalle
+        // completo igual aparece en el resumen final.
+        description: detalle ? detalle.slice(0, 20) : undefined,
+        metadata: `S/${line.subtotal} · Quitar`,
+      },
+      'on-click-action': { name: 'data_exchange', payload: { quitar_indice: String(index), cart_json: cartJson } },
+    };
+  });
+
+  items.push({
+    id: 'seguir_agregando',
+    'main-content': { title: '➕ Seguir agregando' },
+    'on-click-action': { name: 'data_exchange', payload: { selected: 'seguir_agregando', cart_json: cartJson } },
+  });
+
+  if (lines.length > 0) {
+    items.push({
+      id: 'continuar',
+      'main-content': { title: `✅ Continuar`, metadata: `Total: S/${total}` },
+      'on-click-action': { name: 'data_exchange', payload: { selected: 'continuar', cart_json: cartJson } },
+    });
+  }
+
+  return { screen: 'CARRITO', data: { cart_json: cartJson, list_items: items } };
 }
 
 function manejarCarrito(data: Record<string, unknown>): ScreenResponse {
   const cartJson = getString(data, 'cart_json') ?? '[]';
-  const accion = getString(data, 'accion') ?? '';
+  const selected = getString(data, 'selected');
+  const quitarIndice = getString(data, 'quitar_indice');
 
-  if (accion === 'seguir_agregando') return construirMenu(cartJson);
-  if (accion === 'quitar_productos') return construirCarritoEditar(cartJson);
-  if (accion === 'continuar') {
+  if (quitarIndice !== undefined) {
     const items = parseCart(cartJson);
-    if (items.length === 0) return construirCarrito(cartJson, 'Agrega al menos un producto antes de continuar.');
+    const indice = Number(quitarIndice);
+    if (!Number.isNaN(indice) && indice >= 0 && indice < items.length) items.splice(indice, 1);
+    return construirCarrito(serializeCart(items));
+  }
+
+  if (selected === 'seguir_agregando') return construirMenu(cartJson);
+  if (selected === 'continuar') {
+    const items = parseCart(cartJson);
+    if (items.length === 0) return construirCarrito(cartJson);
     return construirEntrega(cartJson);
   }
   return construirCarrito(cartJson);
-}
-
-// ---------- CARRITO_EDITAR ----------
-
-function construirCarritoEditar(cartJson: string): ScreenResponse {
-  const { lines } = calcularCarrito(parseCart(cartJson));
-  const listItems = lines.map((line, index) => ({
-    id: String(index),
-    'main-content': { title: `${line.item.cantidad} x ${line.producto.nombre}`, metadata: '🗑️ Quitar' },
-    'on-click-action': { name: 'data_exchange', payload: { quitar_indice: String(index), cart_json: cartJson } },
-  }));
-  return { screen: 'CARRITO_EDITAR', data: { cart_json: cartJson, list_items: listItems } };
-}
-
-function manejarCarritoEditar(data: Record<string, unknown>): ScreenResponse {
-  const cartJson = getString(data, 'cart_json') ?? '[]';
-  const indiceTexto = getString(data, 'quitar_indice');
-  const items = parseCart(cartJson);
-
-  if (indiceTexto !== undefined) {
-    const indice = Number(indiceTexto);
-    if (!Number.isNaN(indice) && indice >= 0 && indice < items.length) items.splice(indice, 1);
-  }
-
-  return construirCarrito(serializeCart(items));
 }
 
 // ---------- ENTREGA ----------
@@ -436,8 +443,6 @@ export function handleFlowAction(body: FlowRequestBody): ScreenResponse | { data
       return manejarProducto(data);
     case 'CARRITO':
       return manejarCarrito(data);
-    case 'CARRITO_EDITAR':
-      return manejarCarritoEditar(data);
     case 'ENTREGA':
       return manejarEntrega(data);
     case 'PAGO':

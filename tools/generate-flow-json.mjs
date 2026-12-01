@@ -3,6 +3,9 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 
 const QR_PLACEHOLDER_B64 = readFileSync('flow/qr_placeholder.b64.txt', 'utf8').trim();
+const ICONO_EFECTIVO_B64 = readFileSync('src/fotos/pago/efectivo.b64.txt', 'utf8').trim();
+const ICONO_TARJETA_B64 = readFileSync('src/fotos/pago/tarjeta.b64.txt', 'utf8').trim();
+const ICONO_YAPE_PLIN_B64 = readFileSync('src/fotos/pago/yape_plin.b64.txt', 'utf8').trim();
 
 const HIDDEN_FIELDS_SCHEMA = {
   cart_json: { type: 'string', __example__: '[]' },
@@ -21,6 +24,10 @@ const LIST_ITEMS_SCHEMA = {
           description: { type: 'string' },
           metadata: { type: 'string' },
         },
+      },
+      start: {
+        type: 'object',
+        properties: { image: { type: 'string' } },
       },
       'on-click-action': {
         type: 'object',
@@ -194,47 +201,14 @@ const productoScreen = {
 };
 
 // ---------- CARRITO ----------
+// Es una lista (como el menu) para poder mostrar la foto de cada producto al
+// costado — tocar una linea la quita del carrito. "Seguir agregando" y
+// "Continuar" van como items mas de la misma lista (NavigationList no admite
+// Footer ni otros componentes en la misma pantalla).
 const carritoScreen = {
   id: 'CARRITO',
   title: 'Tu carrito',
   refresh_on_back: true,
-  data: {
-    ...HIDDEN_FIELDS_SCHEMA,
-    lineas_texto: { type: 'string', __example__: '1 x 1/8 de pollo - S/13' },
-    total_texto: { type: 'string', __example__: 'Total: S/13' },
-    error_mensaje: { type: 'string', __example__: '' },
-  },
-  layout: {
-    type: 'SingleColumnLayout',
-    children: [
-      textHeading('Tu pedido'),
-      textBody('${data.lineas_texto}'),
-      textBody('${data.total_texto}'),
-      textCaption('Delivery: gratis, salvo zonas alejadas (se confirma por este chat).'),
-      {
-        type: 'If',
-        condition: '${data.error_mensaje} != \'\'',
-        then: [textCaption('${data.error_mensaje}')],
-      },
-      {
-        type: 'EmbeddedLink',
-        text: '➕ Seguir agregando',
-        'on-click-action': { name: 'data_exchange', payload: { accion: 'seguir_agregando', cart_json: '${data.cart_json}' } },
-      },
-      {
-        type: 'EmbeddedLink',
-        text: '🗑️ Quitar productos',
-        'on-click-action': { name: 'data_exchange', payload: { accion: 'quitar_productos', cart_json: '${data.cart_json}' } },
-      },
-      footer('✅ Continuar', 'data_exchange', { accion: 'continuar', cart_json: '${data.cart_json}' }),
-    ],
-  },
-};
-
-// ---------- CARRITO_EDITAR ----------
-const carritoEditarScreen = {
-  id: 'CARRITO_EDITAR',
-  title: 'Quitar productos',
   data: {
     ...HIDDEN_FIELDS_SCHEMA,
     list_items: LIST_ITEMS_SCHEMA,
@@ -242,7 +216,13 @@ const carritoEditarScreen = {
   layout: {
     type: 'SingleColumnLayout',
     children: [
-      { type: 'NavigationList', name: 'editar_list', label: '🗑️ Toca un producto para quitarlo', 'list-items': '${data.list_items}' },
+      {
+        type: 'NavigationList',
+        name: 'carrito_list',
+        label: '🛒 Tu pedido',
+        description: 'Toca un producto para quitarlo.',
+        'list-items': '${data.list_items}',
+      },
     ],
   },
 };
@@ -324,9 +304,9 @@ const pagoScreen = {
         label: 'Metodo de pago',
         required: true,
         'data-source': [
-          { id: 'yape_plin', title: '💜 Yape / Plin', color: '#8A05BE' },
-          { id: 'efectivo', title: '💵 Efectivo', color: '#2E7D32' },
-          { id: 'tarjeta', title: '💳 Tarjeta', color: '#1565C0' },
+          { id: 'yape_plin', title: '💜 Yape / Plin', image: ICONO_YAPE_PLIN_B64 },
+          { id: 'efectivo', title: '💵 Efectivo', image: ICONO_EFECTIVO_B64 },
+          { id: 'tarjeta', title: '💳 Tarjeta', image: ICONO_TARJETA_B64 },
         ],
       },
       {
@@ -410,22 +390,12 @@ const flow = {
     MENU: ['CATEGORIA', 'PRODUCTO', 'CARRITO'],
     CATEGORIA: ['PRODUCTO', 'CARRITO'],
     PRODUCTO: ['CARRITO'],
-    CARRITO: ['CARRITO_EDITAR', 'ENTREGA'],
-    CARRITO_EDITAR: [],
+    CARRITO: ['ENTREGA'],
     ENTREGA: ['PAGO'],
     PAGO: ['RESUMEN'],
     RESUMEN: [],
   },
-  screens: [
-    menuScreen,
-    categoriaScreen,
-    productoScreen,
-    carritoScreen,
-    carritoEditarScreen,
-    entregaScreen,
-    pagoScreen,
-    resumenScreen,
-  ],
+  screens: [menuScreen, categoriaScreen, productoScreen, carritoScreen, entregaScreen, pagoScreen, resumenScreen],
 };
 
 writeFileSync('flow/flow.json', JSON.stringify(flow, null, 2) + '\n');

@@ -15,10 +15,8 @@
       "CARRITO"
     ],
     "CARRITO": [
-      "CARRITO_EDITAR",
       "ENTREGA"
     ],
-    "CARRITO_EDITAR": [],
     "ENTREGA": [
       "PAGO"
     ],
@@ -55,6 +53,14 @@
                     "type": "string"
                   },
                   "metadata": {
+                    "type": "string"
+                  }
+                }
+              },
+              "start": {
+                "type": "object",
+                "properties": {
+                  "image": {
                     "type": "string"
                   }
                 }
@@ -136,6 +142,14 @@
                     "type": "string"
                   },
                   "metadata": {
+                    "type": "string"
+                  }
+                }
+              },
+              "start": {
+                "type": "object",
+                "properties": {
+                  "image": {
                     "type": "string"
                   }
                 }
@@ -426,92 +440,6 @@
           "type": "string",
           "__example__": "[]"
         },
-        "lineas_texto": {
-          "type": "string",
-          "__example__": "1 x 1/8 de pollo - S/13"
-        },
-        "total_texto": {
-          "type": "string",
-          "__example__": "Total: S/13"
-        },
-        "error_mensaje": {
-          "type": "string",
-          "__example__": ""
-        }
-      },
-      "layout": {
-        "type": "SingleColumnLayout",
-        "children": [
-          {
-            "type": "TextHeading",
-            "text": "Tu pedido"
-          },
-          {
-            "type": "TextBody",
-            "text": "${data.lineas_texto}"
-          },
-          {
-            "type": "TextBody",
-            "text": "${data.total_texto}"
-          },
-          {
-            "type": "TextCaption",
-            "text": "Delivery: gratis, salvo zonas alejadas (se confirma por este chat)."
-          },
-          {
-            "type": "If",
-            "condition": "${data.error_mensaje} != ''",
-            "then": [
-              {
-                "type": "TextCaption",
-                "text": "${data.error_mensaje}"
-              }
-            ]
-          },
-          {
-            "type": "EmbeddedLink",
-            "text": "➕ Seguir agregando",
-            "on-click-action": {
-              "name": "data_exchange",
-              "payload": {
-                "accion": "seguir_agregando",
-                "cart_json": "${data.cart_json}"
-              }
-            }
-          },
-          {
-            "type": "EmbeddedLink",
-            "text": "🗑️ Quitar productos",
-            "on-click-action": {
-              "name": "data_exchange",
-              "payload": {
-                "accion": "quitar_productos",
-                "cart_json": "${data.cart_json}"
-              }
-            }
-          },
-          {
-            "type": "Footer",
-            "label": "✅ Continuar",
-            "on-click-action": {
-              "name": "data_exchange",
-              "payload": {
-                "accion": "continuar",
-                "cart_json": "${data.cart_json}"
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": "CARRITO_EDITAR",
-      "title": "Quitar productos",
-      "data": {
-        "cart_json": {
-          "type": "string",
-          "__example__": "[]"
-        },
         "list_items": {
           "type": "array",
           "items": {
@@ -530,6 +458,14 @@
                     "type": "string"
                   },
                   "metadata": {
+                    "type": "string"
+                  }
+                }
+              },
+              "start": {
+                "type": "object",
+                "properties": {
+                  "image": {
                     "type": "string"
                   }
                 }
@@ -568,8 +504,9 @@
         "children": [
           {
             "type": "NavigationList",
-            "name": "editar_list",
-            "label": "🗑️ Toca un producto para quitarlo",
+            "name": "carrito_list",
+            "label": "🛒 Tu pedido",
+            "description": "Toca un producto para quitarlo.",
             "list-items": "${data.list_items}"
           }
         ]
@@ -728,17 +665,17 @@
               {
                 "id": "yape_plin",
                 "title": "💜 Yape / Plin",
-                "color": "#8A05BE"
+                "image": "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"
               },
               {
                 "id": "efectivo",
                 "title": "💵 Efectivo",
-                "color": "#2E7D32"
+                "image": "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"
               },
               {
                 "id": "tarjeta",
                 "title": "💳 Tarjeta",
-                "color": "#1565C0"
+                "image": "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"
               }
             ]
           },

@@ -63,14 +63,14 @@ describe('handleFlowAction', () => {
       data: { selected: 'ver_carrito', cart_json: cartJson },
     }) as { screen: string; data: Record<string, unknown> };
     expect(res.screen).toBe('CARRITO');
-    expect(res.data.total_texto).toBe('Total: S/21');
+    expect((res.data.list_items as Array<{ id: string }>).some((i) => i.id === 'continuar')).toBe(true);
 
     // CARRITO -> continuar -> ENTREGA
     res = handleFlowAction({
       version: '3.0',
       action: 'data_exchange',
       screen: 'CARRITO',
-      data: { accion: 'continuar', cart_json: cartJson },
+      data: { selected: 'continuar', cart_json: cartJson },
     }) as { screen: string; data: Record<string, unknown> };
     expect(res.screen).toBe('ENTREGA');
 
@@ -128,10 +128,13 @@ describe('handleFlowAction', () => {
       data: { cart_json: cartJson },
     }) as { screen: string; data: Record<string, unknown> };
     expect(res.screen).toBe('CARRITO');
-    expect(res.data.total_texto).toBe('Total: S/26');
+    const continuarItem = (res.data.list_items as Array<{ id: string; 'main-content': { metadata?: string } }>).find(
+      (i) => i.id === 'continuar',
+    );
+    expect(continuarItem?.['main-content'].metadata).toBe('Total: S/26');
   });
 
-  it('quitar productos: muestra la lista y elimina el indice elegido', () => {
+  it('tocar una linea del carrito la quita (ya no hay pantalla separada de "quitar productos")', () => {
     const cartJson = JSON.stringify([
       { productoId: 'octavo_pollo', cantidad: 1 },
       { productoId: 'gaseosa_1l', cantidad: 1, opcion: 'Inca Kola' },
@@ -140,16 +143,17 @@ describe('handleFlowAction', () => {
     let res = handleFlowAction({
       version: '3.0',
       action: 'data_exchange',
-      screen: 'CARRITO',
-      data: { accion: 'quitar_productos', cart_json: cartJson },
+      screen: 'MENU',
+      data: { selected: 'ver_carrito', cart_json: cartJson },
     }) as { screen: string; data: Record<string, unknown> };
-    expect(res.screen).toBe('CARRITO_EDITAR');
-    expect((res.data.list_items as unknown[]).length).toBe(2);
+    expect(res.screen).toBe('CARRITO');
+    // 2 productos + "seguir agregando" + "continuar"
+    expect((res.data.list_items as unknown[]).length).toBe(4);
 
     res = handleFlowAction({
       version: '3.0',
       action: 'data_exchange',
-      screen: 'CARRITO_EDITAR',
+      screen: 'CARRITO',
       data: { quitar_indice: '0', cart_json: cartJson },
     }) as { screen: string; data: Record<string, unknown> };
     expect(res.screen).toBe('CARRITO');
