@@ -21,6 +21,11 @@ describe('parseCart', () => {
     const items: CartItem[] = [{ productoId: 'octavo_pollo', cantidad: 2 }];
     expect(parseCart(serializeCart(items))).toEqual(items);
   });
+
+  it('descarta un item con una cantidad de crema absurda (fuera del esquema)', () => {
+    const cartJson = JSON.stringify([{ productoId: 'octavo_pollo', cantidad: 1, cremas: { mayonesa: 999 } }]);
+    expect(parseCart(cartJson)).toEqual([]);
+  });
 });
 
 describe('validarNuevoItem', () => {
@@ -59,6 +64,11 @@ describe('validarNuevoItem', () => {
   it('rechaza cremas en un producto que no las admite', () => {
     const error = validarNuevoItem({ productoId: 'salchinuggets', cantidad: 1, cremas: { mayonesa: 1 } });
     expect(error).toMatch(/no admite cremas/);
+  });
+
+  it('aplica un tope por defecto cuando cremas_incluidas aun no esta confirmado (salchipapa)', () => {
+    const error = validarNuevoItem({ productoId: 'salchipapa', cantidad: 1, cremas: { mayonesa: 20 } });
+    expect(error).toMatch(/puedes elegir hasta/i);
   });
 
   it('rechaza una opcion que no pertenece al producto', () => {

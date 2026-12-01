@@ -5,13 +5,18 @@ export const cartItemSchema = z.object({
   productoId: z.string(),
   cantidad: z.number().int().min(1).max(10),
   presa: z.enum(['pierna', 'pecho']).optional(),
-  cremas: z.record(z.string(), z.number().int().min(0)).optional(),
+  cremas: z.record(z.string(), z.number().int().min(0).max(10)).optional(),
   opcion: z.string().optional(),
 });
 
 // shortcut: tope simple contra un cart_json gigante armado a mano; si el carrito
 // real de un pedido llega a necesitar mas de 50 lineas, subir este numero.
 const MAX_ITEMS_CARRITO = 50;
+
+// Tope por defecto para salchipapa/salchihigado, cuyo numero real de cremas
+// incluidas todavia no confirma el dueno (ver _todo en carta.json) — evita que
+// el total de cremas quede sin limite mientras tanto.
+const MAX_CREMAS_SIN_CONFIRMAR = 10;
 
 export type CartItem = z.infer<typeof cartItemSchema>;
 
@@ -62,8 +67,9 @@ export function validarNuevoItem(item: CartItem, producto?: Producto): string | 
       if (!cremasValidas.has(nombre)) return `Crema invalida: ${nombre}.`;
     }
     const total = Object.values(item.cremas).reduce((a, b) => a + b, 0);
-    if (typeof prod.cremas_incluidas === 'number' && total > prod.cremas_incluidas) {
-      return `Puedes elegir hasta ${prod.cremas_incluidas} cremas en total.`;
+    const limite = typeof prod.cremas_incluidas === 'number' ? prod.cremas_incluidas : MAX_CREMAS_SIN_CONFIRMAR;
+    if (total > limite) {
+      return `Puedes elegir hasta ${limite} cremas en total.`;
     }
   }
 
