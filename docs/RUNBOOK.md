@@ -203,5 +203,81 @@ Las mismas 7 del `.env.example` del repo (`WHATSAPP_VERIFY_TOKEN`,
 
 ---
 
+## 4. Etapa 3 — construir el Flow JSON real (7 pantallas)
+
+### 4.1 `routing_model` solo admite rutas hacia adelante
+
+⚠️ **Bache #6:** Meta valida `routing_model` como un grafo sin ciclos (DAG) de
+una sola vía — si declaras `MENU -> CATEGORIA` y despues tambien `CATEGORIA ->
+MENU` (o cualquier variante que "regrese" a una pantalla ya alcanzada), el
+upload del Flow JSON se rechaza con `INVALID_ROUTING_MODEL` / "Backward route
+... is not allowed". Tambien exige exactamente una pantalla de entrada sin
+aristas entrantes.
+
+Esto choca de frente con el patrón natural de "agregar un producto y volver al
+menú". La solución que usamos: **nunca** diseñar una transición que necesitaría
+una arista hacia atrás. En este proyecto, tras "Agregar al pedido" siempre se
+muestra el CARRITO (nunca de vuelta a CATEGORIA/MENU); "Seguir agregando" desde
+el CARRITO es el único camino de regreso al menú.
+
+### 4.2 Otros errores de validación reales (en orden de aparición)
+
+- **RichText con texto dinámico:** los items del array `text` de `RichText`
+  deben ser strings estáticos — un `${data.x}` ahí se rechaza. Para contenido
+  dinámico de varias líneas (carrito, resumen del pedido), usar `TextBody` /
+  `TextCaption` en su lugar (sí admiten binding dinámico), sin el markdown en
+  negrita/cursiva que RichText sí soporta.
+- **NavigationList no admite NINGÚN otro componente en la misma pantalla**, ni
+  siquiera un `TextHeading` para el título — usar las propiedades propias
+  `label`/`description` del NavigationList en su lugar.
+- **El esquema `data` de un NavigationList dinámico debe declarar la forma
+  completa de cada item**: `id`, `name` (ambos obligatorios — `name` no
+  aparece documentado como propiedad del item, pero Meta lo exige igual),
+  `main-content` (title/description/metadata) y `on-click-action` (con su
+  propio sub-esquema `name`/`payload`). Un esquema superficial
+  `{type:'object', properties:{}}` se rechaza, un campo a la vez, en varios
+  intentos de subida.
+
+### 4.3 El Flow JSON se genera desde código
+
+Por la repetición de las pantallas (esquemas de listas, payloads que repiten
+varios campos), `flow/flow.json` NO se edita a mano: se genera con
+`tools/generate-flow-json.mjs`. Para cambiar una pantalla, editar ese script y
+correr:
+
+```powershell
+node tools/generate-flow-json.mjs
+```
+
+y volver a subir el archivo generado con el mismo endpoint `/assets` de la
+sección 1.3.
+
+### 4.4 Simplificación deliberada (no silenciosa)
+
+No hay contador en vivo de "cremas seleccionadas" ni vuelto en vivo mientras el
+cliente escribe — la validación ocurre solo al tocar un botón ("Agregar al
+pedido" / "Continuar"), re-mostrando la misma pantalla con un mensaje de error
+si algo no es válido. Esto evita que cada Dropdown individual tenga que ir y
+volver al servidor repitiendo todos los campos hermanos. La visibilidad
+condicional de campos (dirección de delivery, secciones de método de pago) sí
+es instantánea del lado del cliente via expresiones `visible`/`If` atadas a
+`${form.x}` — no necesita ida y vuelta al servidor.
+
+### 4.5 El carrito viaja por el cliente: revalidar siempre, no solo al crear
+
+`cart_json` y `entrega_json` viajan como string en los datos de cada pantalla
+(diseño explícito del proyecto: "el carrito no se guarda en el servidor").
+Eso significa que una petición armada a mano podría saltarse una validación
+que solo se corrió una vez al crear ese dato. La regla: cada vez que el
+carrito o la entrega se **leen** (no solo cuando se crean), se vuelven a
+validar por completo — `calcularCarrito` descarta cualquier línea que no pase
+`validarNuevoItem` al recalcular, y `parseEntrega` vuelve a chequear la regla
+de "promo solo delivery" cada vez que se usa `entrega_json`, no solo en la
+pantalla ENTREGA. Los precios siempre fueron seguros (se recalculan desde
+`carta.json`, nunca se confía en el precio del cliente) — este refuerzo fue
+sobre la estructura alrededor, no sobre el precio.
+
+---
+
 *Este documento se actualiza con cada etapa nueva (E3 en adelante) a medida que
 aparezcan baches nuevos.*
