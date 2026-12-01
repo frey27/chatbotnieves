@@ -1,0 +1,76 @@
+import { fileURLToPath } from 'node:url';
+import Fastify from 'fastify';
+import { config } from './config.js';
+import { logger } from './logger.js';
+import { isValidSignature } from './signature.js';
+import { routeWebhookEvent } from './router.js';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    rawBody?: Buffer;
+  }
+}
+
+export function buildServer() {
+  // shortcut: disableRequestLogging evita que el log automático de Fastify incluya la
+  // URL completa (con el verify_token en query string); está deprecado desde fastify@5
+  // (se quita en fastify@6) a favor de logController, cuya API es más compleja de lo
+  // que justifica este caso — revisar al subir de major.
+  const app = Fastify({ loggerInstance: logger, disableRequestLogging: true });
+
+  app.addContentTypeParser('application/json', { parseAs: 'buffer' }, (req, body, done) => {
+    const buf = body as Buffer;
+    req.rawBody = buf;
+    if (buf.length === 0) {
+      done(null, {});
+      return;
+    }
+    try {
+      done(null, JSON.parse(buf.toString('utf8')));
+    } catch (err) {
+      done(err as Error, undefined);
+    }
+  });
+
+  app.get('/webhook', async (req, reply) => {
+    const query = req.query as Record<string, string | undefined>;
+    const mode = query['hub.mode'];
+    const token = query['hub.verify_token'];
+    const challenge = query['hub.challenge'];
+
+    if (mode === 'subscribe' && token === config.WHATSAPP_VERIFY_TOKEN) {
+      reply.code(200).send(challenge);
+      return;
+    }
+    reply.code(403).send('Forbidden');
+  });
+
+  app.post('/webhook', async (req, reply) => {
+    const signatureHeader = req.headers['x-hub-signature-256'];
+    const rawBody = req.rawBody ?? Buffer.alloc(0);
+
+    if (
+      typeof signatureHeader !== 'string' ||
+      !isValidSignature(rawBody, signatureHeader, config.WHATSAPP_APP_SECRET)
+    ) {
+      reply.code(403).send('Invalid signature');
+      return;
+    }
+
+    // Meta espera un 200 rápido; el procesamiento sigue después de responder.
+    reply.code(200).send('EVENT_RECEIVED');
+    routeWebhookEvent(req.body).catch((err) => {
+      logger.error({ event: 'route_webhook_event_failed', err });
+    });
+  });
+
+  return app;
+}
+
+const isMain = process.argv[1] !== undefined && fileURLToPath(import.meta.url) === process.argv[1];
+if (isMain) {
+  const app = buildServer();
+  app.listen({ port: config.PORT, host: '0.0.0.0' }).then(() => {
+    logger.info({ event: 'server_started', port: config.PORT });
+  });
+}
