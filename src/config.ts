@@ -9,13 +9,14 @@ const envSchema = z.object({
   WHATSAPP_PHONE_NUMBER_ID: z.string().min(1),
   WHATSAPP_FLOW_ID: z.string().min(1),
   WHATSAPP_FLOW_MODE: z.enum(['draft', 'published']).default('draft'),
-  WHATSAPP_FLOW_PRIVATE_KEY: z.string().min(1),
+  WHATSAPP_FLOW_PRIVATE_KEY_B64: z.string().min(1),
 });
 
 const env = envSchema.parse(process.env);
 
 export const config = {
   ...env,
-  // El .env guarda la llave con los saltos de linea escapados como \n literal.
-  WHATSAPP_FLOW_PRIVATE_KEY: env.WHATSAPP_FLOW_PRIVATE_KEY.replace(/\\n/g, '\n'),
+  // Se guarda en Base64 (en vez del PEM con \n escapados) porque es texto plano sin
+  // caracteres especiales: no se corrompe al copiar y pegar en un campo de formulario.
+  WHATSAPP_FLOW_PRIVATE_KEY: Buffer.from(env.WHATSAPP_FLOW_PRIVATE_KEY_B64, 'base64').toString('utf8'),
 };
