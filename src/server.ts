@@ -39,13 +39,16 @@ export function buildServer() {
     const challenge = query['hub.challenge'];
 
     if (mode === 'subscribe' && token === config.WHATSAPP_VERIFY_TOKEN) {
+      logger.info({ event: 'webhook_verified' });
       reply.code(200).send(challenge);
       return;
     }
+    logger.warn({ event: 'webhook_verification_failed', mode });
     reply.code(403).send('Forbidden');
   });
 
   app.post('/webhook', async (req, reply) => {
+    logger.info({ event: 'webhook_post_received' });
     const signatureHeader = req.headers['x-hub-signature-256'];
     const rawBody = req.rawBody ?? Buffer.alloc(0);
 
@@ -53,6 +56,7 @@ export function buildServer() {
       typeof signatureHeader !== 'string' ||
       !isValidSignature(rawBody, signatureHeader, config.WHATSAPP_APP_SECRET)
     ) {
+      logger.warn({ event: 'webhook_signature_invalid' });
       reply.code(403).send('Invalid signature');
       return;
     }
