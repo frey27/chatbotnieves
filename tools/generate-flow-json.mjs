@@ -69,8 +69,8 @@ const menuScreen = {
       {
         type: 'NavigationList',
         name: 'menu_list',
-        label: 'Las Nieves',
-        description: 'Que te provoca hoy?',
+        label: '🍗 Las Nieves',
+        description: '¿Qué te provoca hoy?',
         'list-items': '${data.list_items}',
       },
     ],
@@ -157,8 +157,8 @@ const productoScreen = {
             label: 'Presa',
             required: true,
             'data-source': [
-              { id: 'pierna', title: 'Pierna' },
-              { id: 'pecho', title: 'Pecho' },
+              { id: 'pierna', title: '🍗 Pierna', color: '#FFDF00' },
+              { id: 'pecho', title: '🍗 Pecho', color: '#FFDF00' },
             ],
           },
         ],
@@ -176,7 +176,7 @@ const productoScreen = {
           })),
         ],
       },
-      footer('Agregar al pedido', 'data_exchange', {
+      footer('➕ Agregar al pedido', 'data_exchange', {
         accion: 'agregar',
         producto_id: '${data.producto_id}',
         categoria_id: '${data.categoria_id}',
@@ -214,15 +214,15 @@ const carritoScreen = {
       },
       {
         type: 'EmbeddedLink',
-        text: 'Seguir agregando',
+        text: '➕ Seguir agregando',
         'on-click-action': { name: 'data_exchange', payload: { accion: 'seguir_agregando', cart_json: '${data.cart_json}' } },
       },
       {
         type: 'EmbeddedLink',
-        text: 'Quitar productos',
+        text: '🗑️ Quitar productos',
         'on-click-action': { name: 'data_exchange', payload: { accion: 'quitar_productos', cart_json: '${data.cart_json}' } },
       },
-      footer('Continuar', 'data_exchange', { accion: 'continuar', cart_json: '${data.cart_json}' }),
+      footer('✅ Continuar', 'data_exchange', { accion: 'continuar', cart_json: '${data.cart_json}' }),
     ],
   },
 };
@@ -238,7 +238,7 @@ const carritoEditarScreen = {
   layout: {
     type: 'SingleColumnLayout',
     children: [
-      { type: 'NavigationList', name: 'editar_list', label: 'Toca un producto para quitarlo', 'list-items': '${data.list_items}' },
+      { type: 'NavigationList', name: 'editar_list', label: '🗑️ Toca un producto para quitarlo', 'list-items': '${data.list_items}' },
     ],
   },
 };
@@ -268,8 +268,8 @@ const entregaScreen = {
         label: 'Tipo de entrega',
         required: true,
         'data-source': [
-          { id: 'delivery', title: 'Delivery' },
-          { id: 'recojo', title: 'Recojo en local' },
+          { id: 'delivery', title: '🛵 Delivery', color: '#1E88E5' },
+          { id: 'recojo', title: '🏠 Recojo en local', color: '#FB8C00' },
         ],
         'init-value': 'delivery',
       },
@@ -280,7 +280,7 @@ const entregaScreen = {
       },
       { type: 'TextArea', name: 'referencia', label: 'Nota' },
       textBody('${data.total_texto}'),
-      footer('Continuar', 'data_exchange', {
+      footer('✅ Continuar', 'data_exchange', {
         accion: 'continuar',
         cart_json: '${data.cart_json}',
         nombre: '${form.nombre}',
@@ -313,14 +313,14 @@ const pagoScreen = {
         then: [textCaption('${data.error_mensaje}')],
       },
       {
-        type: 'Dropdown',
+        type: 'RadioButtonsGroup',
         name: 'metodo',
         label: 'Metodo de pago',
         required: true,
         'data-source': [
-          { id: 'yape_plin', title: 'Yape / Plin' },
-          { id: 'efectivo', title: 'Efectivo' },
-          { id: 'tarjeta', title: 'Tarjeta' },
+          { id: 'yape_plin', title: '💜 Yape / Plin', color: '#8A05BE' },
+          { id: 'efectivo', title: '💵 Efectivo', color: '#2E7D32' },
+          { id: 'tarjeta', title: '💳 Tarjeta', color: '#1565C0' },
         ],
       },
       {
@@ -356,7 +356,7 @@ const pagoScreen = {
           textCaption('El repartidor llevara el POS. No se realizara ningun cobro ahora.'),
         ],
       },
-      footer('Continuar', 'data_exchange', {
+      footer('✅ Continuar', 'data_exchange', {
         accion: 'continuar',
         cart_json: '${data.cart_json}',
         entrega_json: '${data.entrega_json}',
@@ -385,7 +385,7 @@ const resumenScreen = {
     children: [
       textHeading('Todo listo para confirmar'),
       textBody('${data.resumen_texto}'),
-      footer('Confirmar pedido', 'complete', {
+      footer('✅ Confirmar pedido', 'complete', {
         cart_json: '${data.cart_json}',
         entrega_json: '${data.entrega_json}',
         pago_json: '${data.pago_json}',

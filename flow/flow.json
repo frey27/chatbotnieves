@@ -93,8 +93,8 @@
           {
             "type": "NavigationList",
             "name": "menu_list",
-            "label": "Las Nieves",
-            "description": "Que te provoca hoy?",
+            "label": "🍗 Las Nieves",
+            "description": "¿Qué te provoca hoy?",
             "list-items": "${data.list_items}"
           }
         ]
@@ -346,11 +346,13 @@
                 "data-source": [
                   {
                     "id": "pierna",
-                    "title": "Pierna"
+                    "title": "🍗 Pierna",
+                    "color": "#FFDF00"
                   },
                   {
                     "id": "pecho",
-                    "title": "Pecho"
+                    "title": "🍗 Pecho",
+                    "color": "#FFDF00"
                   }
                 ]
               }
@@ -398,7 +400,7 @@
           },
           {
             "type": "Footer",
-            "label": "Agregar al pedido",
+            "label": "➕ Agregar al pedido",
             "on-click-action": {
               "name": "data_exchange",
               "payload": {
@@ -472,7 +474,7 @@
           },
           {
             "type": "EmbeddedLink",
-            "text": "Seguir agregando",
+            "text": "➕ Seguir agregando",
             "on-click-action": {
               "name": "data_exchange",
               "payload": {
@@ -483,7 +485,7 @@
           },
           {
             "type": "EmbeddedLink",
-            "text": "Quitar productos",
+            "text": "🗑️ Quitar productos",
             "on-click-action": {
               "name": "data_exchange",
               "payload": {
@@ -494,7 +496,7 @@
           },
           {
             "type": "Footer",
-            "label": "Continuar",
+            "label": "✅ Continuar",
             "on-click-action": {
               "name": "data_exchange",
               "payload": {
@@ -571,7 +573,7 @@
           {
             "type": "NavigationList",
             "name": "editar_list",
-            "label": "Toca un producto para quitarlo",
+            "label": "🗑️ Toca un producto para quitarlo",
             "list-items": "${data.list_items}"
           }
         ]
@@ -626,11 +628,13 @@
             "data-source": [
               {
                 "id": "delivery",
-                "title": "Delivery"
+                "title": "🛵 Delivery",
+                "color": "#1E88E5"
               },
               {
                 "id": "recojo",
-                "title": "Recojo en local"
+                "title": "🏠 Recojo en local",
+                "color": "#FB8C00"
               }
             ],
             "init-value": "delivery"
@@ -659,7 +663,7 @@
           },
           {
             "type": "Footer",
-            "label": "Continuar",
+            "label": "✅ Continuar",
             "on-click-action": {
               "name": "data_exchange",
               "payload": {
@@ -718,22 +722,25 @@
             ]
           },
           {
-            "type": "Dropdown",
+            "type": "RadioButtonsGroup",
             "name": "metodo",
             "label": "Metodo de pago",
             "required": true,
             "data-source": [
               {
                 "id": "yape_plin",
-                "title": "Yape / Plin"
+                "title": "💜 Yape / Plin",
+                "color": "#8A05BE"
               },
               {
                 "id": "efectivo",
-                "title": "Efectivo"
+                "title": "💵 Efectivo",
+                "color": "#2E7D32"
               },
               {
                 "id": "tarjeta",
-                "title": "Tarjeta"
+                "title": "💳 Tarjeta",
+                "color": "#1565C0"
               }
             ]
           },
@@ -796,7 +803,7 @@
           },
           {
             "type": "Footer",
-            "label": "Continuar",
+            "label": "✅ Continuar",
             "on-click-action": {
               "name": "data_exchange",
               "payload": {
@@ -848,7 +855,7 @@
           },
           {
             "type": "Footer",
-            "label": "Confirmar pedido",
+            "label": "✅ Confirmar pedido",
             "on-click-action": {
               "name": "complete",
               "payload": {

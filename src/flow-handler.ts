@@ -24,6 +24,17 @@ interface ScreenResponse {
   data: Record<string, unknown>;
 }
 
+// Emojis para que las listas no se vean como puro texto corrido (WhatsApp no
+// permite colores/iconos propios en NavigationList, esto es lo que si se puede).
+const EMOJI_CATEGORIA: Record<string, string> = {
+  pollos: '🍗',
+  salchis: '🌭',
+  bebidas: '🥤',
+  acompanamientos: '🍟',
+};
+const EMOJI_PROMO = '🎉';
+const EMOJI_CARRITO = '🛒';
+
 function getString(data: Record<string, unknown>, key: string): string | undefined {
   const value = data[key];
   if (typeof value === 'string') return value;
@@ -50,16 +61,17 @@ function construirMenu(cartJson: string): ScreenResponse {
   for (const promo of carta.promos) {
     items.push({
       id: promo.id,
-      'main-content': { title: promo.nombre, metadata: `S/${promo.precio}` },
+      'main-content': { title: `${EMOJI_PROMO} ${promo.nombre}`, metadata: `S/${promo.precio}` },
       'on-click-action': { name: 'data_exchange', payload: { selected: `promo:${promo.id}`, cart_json: cartJson } },
     });
   }
 
   for (const categoria of carta.categorias) {
     const desde = Math.min(...categoria.productos.map((p) => p.precio));
+    const emoji = EMOJI_CATEGORIA[categoria.id] ?? '🍽️';
     items.push({
       id: categoria.id,
-      'main-content': { title: categoria.nombre, metadata: `Desde S/${desde}` },
+      'main-content': { title: `${emoji} ${categoria.nombre}`, metadata: `Desde S/${desde}` },
       'on-click-action': { name: 'data_exchange', payload: { selected: `categoria:${categoria.id}`, cart_json: cartJson } },
     });
   }
@@ -67,7 +79,7 @@ function construirMenu(cartJson: string): ScreenResponse {
   if (cart.length > 0) {
     items.push({
       id: 'ver_carrito',
-      'main-content': { title: `Ver carrito (${cart.length})` },
+      'main-content': { title: `${EMOJI_CARRITO} Ver carrito (${cart.length})` },
       'on-click-action': { name: 'data_exchange', payload: { selected: 'ver_carrito', cart_json: cartJson } },
     });
   }
@@ -91,9 +103,10 @@ function construirCategoria(categoriaId: string, cartJson: string): ScreenRespon
   const categoria = buscarCategoria(categoriaId);
   if (!categoria) return construirMenu(cartJson);
 
+  const emojiCategoria = EMOJI_CATEGORIA[categoriaId] ?? '🍽️';
   const items: Record<string, unknown>[] = categoria.productos.map((p) => ({
     id: p.id,
-    'main-content': { title: p.nombre, metadata: `S/${p.precio}` },
+    'main-content': { title: `${emojiCategoria} ${p.nombre}`, metadata: `S/${p.precio}` },
     'on-click-action': {
       name: 'data_exchange',
       payload: { selected: `producto:${p.id}`, categoria_id: categoriaId, cart_json: cartJson },
@@ -104,7 +117,7 @@ function construirCategoria(categoriaId: string, cartJson: string): ScreenRespon
   if (cart.length > 0) {
     items.push({
       id: 'ver_carrito',
-      'main-content': { title: `Ver carrito (${cart.length})` },
+      'main-content': { title: `${EMOJI_CARRITO} Ver carrito (${cart.length})` },
       'on-click-action': { name: 'data_exchange', payload: { selected: 'ver_carrito', categoria_id: categoriaId, cart_json: cartJson } },
     });
   }
@@ -252,7 +265,7 @@ function construirCarritoEditar(cartJson: string): ScreenResponse {
   const { lines } = calcularCarrito(parseCart(cartJson));
   const listItems = lines.map((line, index) => ({
     id: String(index),
-    'main-content': { title: `${line.item.cantidad} x ${line.producto.nombre}`, metadata: 'Quitar' },
+    'main-content': { title: `${line.item.cantidad} x ${line.producto.nombre}`, metadata: '🗑️ Quitar' },
     'on-click-action': { name: 'data_exchange', payload: { quitar_indice: String(index), cart_json: cartJson } },
   }));
   return { screen: 'CARRITO_EDITAR', data: { cart_json: cartJson, list_items: listItems } };
