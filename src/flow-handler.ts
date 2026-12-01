@@ -198,10 +198,13 @@ function manejarProducto(data: Record<string, unknown>): ScreenResponse {
   cart.push(nuevoItem);
   const nuevoCartJson = serializeCart(cart);
 
-  // El routing_model de Meta no admite rutas hacia atras (PRODUCTO -> CATEGORIA/MENU
-  // no se puede declarar), asi que tras agregar se muestra el carrito; desde ahi
-  // "Seguir agregando" es el unico camino de regreso al menu.
-  return construirCarrito(nuevoCartJson);
+  // routing_model solo valida la estructura del grafo AL SUBIR el archivo (no
+  // admite ciclos ni rutas declaradas hacia atras), pero no restringe a que
+  // pantalla responde el servidor en tiempo real — "Seguir agregando" desde
+  // CARRITO ya vuelve a MENU sin estar declarado ahi, y funciona. Por eso tras
+  // agregar un producto se vuelve a la categoria (o al menu si era la promo)
+  // en vez de forzar el carrito.
+  return categoriaId ? construirCategoria(categoriaId, nuevoCartJson) : construirMenu(nuevoCartJson);
 }
 
 // ---------- CARRITO ----------

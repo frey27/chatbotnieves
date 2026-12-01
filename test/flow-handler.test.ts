@@ -44,16 +44,25 @@ describe('handleFlowAction', () => {
     expect(res.screen).toBe('PRODUCTO');
     expect(res.data.error_mensaje).toMatch(/presa/i);
 
-    // PRODUCTO con presa -> se agrega, muestra el CARRITO directamente
+    // PRODUCTO con presa -> se agrega, vuelve a la categoria (sigue comprando)
     res = handleFlowAction({
       version: '3.0',
       action: 'data_exchange',
       screen: 'PRODUCTO',
       data: { producto_id: 'cuarto_pollo', categoria_id: 'pollos', cart_json: '[]', cantidad: '1', presa: 'pierna' },
     }) as { screen: string; data: Record<string, unknown> };
-    expect(res.screen).toBe('CARRITO');
+    expect(res.screen).toBe('CATEGORIA');
     const cartJson = res.data.cart_json as string;
     expect(JSON.parse(cartJson)).toHaveLength(1);
+
+    // CATEGORIA -> ver carrito -> CARRITO
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'CATEGORIA',
+      data: { selected: 'ver_carrito', categoria_id: 'pollos', cart_json: cartJson },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('CARRITO');
     expect(res.data.total_texto).toBe('Total: S/21');
 
     // CARRITO -> continuar -> ENTREGA
