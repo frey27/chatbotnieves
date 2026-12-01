@@ -38,7 +38,7 @@ describe('validarNuevoItem', () => {
     const error = validarNuevoItem({
       productoId: 'octavo_pollo', // cremas_incluidas: 5
       cantidad: 1,
-      cremas: { mayonesa: 3, ketchup: 3 },
+      cremas: ['mayonesa', 'ketchup', 'aji', 'mostaza', 'vinagreta', 'mayonesa'],
     });
     expect(error).toMatch(/5 cremas/);
   });
@@ -47,7 +47,7 @@ describe('validarNuevoItem', () => {
     const error = validarNuevoItem({
       productoId: 'octavo_pollo',
       cantidad: 1,
-      cremas: { mayonesa: 3, ketchup: 2 },
+      cremas: ['mayonesa', 'ketchup'],
     });
     expect(error).toBeNull();
   });
@@ -57,7 +57,7 @@ describe('validarNuevoItem', () => {
   });
 
   it('rechaza cremas en un producto que no las admite', () => {
-    const error = validarNuevoItem({ productoId: 'salchinuggets', cantidad: 1, cremas: { mayonesa: 1 } });
+    const error = validarNuevoItem({ productoId: 'salchinuggets', cantidad: 1, cremas: ['mayonesa'] });
     expect(error).toMatch(/no admite cremas/);
   });
 
@@ -69,7 +69,9 @@ describe('validarNuevoItem', () => {
 
 describe('calcularCarrito revalida la estructura (no solo el precio)', () => {
   it('descarta una linea con cremas manipuladas a mano que exceden el limite', () => {
-    const cartJson = JSON.stringify([{ productoId: 'octavo_pollo', cantidad: 1, cremas: { mayonesa: 10 } }]);
+    const cartJson = JSON.stringify([
+      { productoId: 'octavo_pollo', cantidad: 1, cremas: ['mayonesa', 'ketchup', 'aji', 'mostaza', 'vinagreta', 'mayonesa'] },
+    ]);
     const { lines, total } = calcularCarrito(parseCart(cartJson));
     expect(lines).toHaveLength(0);
     expect(total).toBe(0);
@@ -109,8 +111,8 @@ describe('carritoIncluyePromoSoloDelivery', () => {
 describe('describirLinea', () => {
   it('arma la descripcion con presa y cremas elegidas', () => {
     const { lines } = calcularCarrito([
-      { productoId: 'cuarto_pollo', cantidad: 1, presa: 'pierna', cremas: { mayonesa: 2, ketchup: 1, aji: 0 } },
+      { productoId: 'cuarto_pollo', cantidad: 1, presa: 'pierna', cremas: ['mayonesa', 'ketchup'] },
     ]);
-    expect(describirLinea(lines[0]!)).toBe('Pierna · mayonesa x2, ketchup x1');
+    expect(describirLinea(lines[0]!)).toBe('Pierna · mayonesa, ketchup');
   });
 });

@@ -44,9 +44,6 @@
               "id": {
                 "type": "string"
               },
-              "name": {
-                "type": "string"
-              },
               "main-content": {
                 "type": "object",
                 "properties": {
@@ -78,7 +75,6 @@
           "__example__": [
             {
               "id": "octavo_pollo",
-              "name": "octavo_pollo",
               "main-content": {
                 "title": "1/8 de pollo",
                 "metadata": "S/13"
@@ -128,9 +124,6 @@
               "id": {
                 "type": "string"
               },
-              "name": {
-                "type": "string"
-              },
               "main-content": {
                 "type": "object",
                 "properties": {
@@ -162,7 +155,6 @@
           "__example__": [
             {
               "id": "octavo_pollo",
-              "name": "octavo_pollo",
               "main-content": {
                 "title": "1/8 de pollo",
                 "metadata": "S/13"
@@ -222,6 +214,30 @@
         "mostrar_cremas": {
           "type": "boolean",
           "__example__": false
+        },
+        "cremas_opciones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "mayonesa",
+              "title": "Mayonesa"
+            }
+          ]
+        },
+        "cremas_max": {
+          "type": "number",
+          "__example__": 5
         },
         "mostrar_opciones": {
           "type": "boolean",
@@ -365,168 +381,12 @@
             "condition": "${data.mostrar_cremas} == true",
             "then": [
               {
-                "type": "TextBody",
-                "text": "Cremas (se validan al agregar al pedido)"
-              },
-              {
-                "type": "Dropdown",
-                "name": "crema_mayonesa",
-                "label": "Mayonesa",
-                "data-source": [
-                  {
-                    "id": "0",
-                    "title": "0"
-                  },
-                  {
-                    "id": "1",
-                    "title": "1"
-                  },
-                  {
-                    "id": "2",
-                    "title": "2"
-                  },
-                  {
-                    "id": "3",
-                    "title": "3"
-                  },
-                  {
-                    "id": "4",
-                    "title": "4"
-                  },
-                  {
-                    "id": "5",
-                    "title": "5"
-                  }
-                ],
-                "init-value": "0"
-              },
-              {
-                "type": "Dropdown",
-                "name": "crema_ketchup",
-                "label": "Ketchup",
-                "data-source": [
-                  {
-                    "id": "0",
-                    "title": "0"
-                  },
-                  {
-                    "id": "1",
-                    "title": "1"
-                  },
-                  {
-                    "id": "2",
-                    "title": "2"
-                  },
-                  {
-                    "id": "3",
-                    "title": "3"
-                  },
-                  {
-                    "id": "4",
-                    "title": "4"
-                  },
-                  {
-                    "id": "5",
-                    "title": "5"
-                  }
-                ],
-                "init-value": "0"
-              },
-              {
-                "type": "Dropdown",
-                "name": "crema_aji",
-                "label": "Aji",
-                "data-source": [
-                  {
-                    "id": "0",
-                    "title": "0"
-                  },
-                  {
-                    "id": "1",
-                    "title": "1"
-                  },
-                  {
-                    "id": "2",
-                    "title": "2"
-                  },
-                  {
-                    "id": "3",
-                    "title": "3"
-                  },
-                  {
-                    "id": "4",
-                    "title": "4"
-                  },
-                  {
-                    "id": "5",
-                    "title": "5"
-                  }
-                ],
-                "init-value": "0"
-              },
-              {
-                "type": "Dropdown",
-                "name": "crema_mostaza",
-                "label": "Mostaza",
-                "data-source": [
-                  {
-                    "id": "0",
-                    "title": "0"
-                  },
-                  {
-                    "id": "1",
-                    "title": "1"
-                  },
-                  {
-                    "id": "2",
-                    "title": "2"
-                  },
-                  {
-                    "id": "3",
-                    "title": "3"
-                  },
-                  {
-                    "id": "4",
-                    "title": "4"
-                  },
-                  {
-                    "id": "5",
-                    "title": "5"
-                  }
-                ],
-                "init-value": "0"
-              },
-              {
-                "type": "Dropdown",
-                "name": "crema_vinagreta",
-                "label": "Vinagreta",
-                "data-source": [
-                  {
-                    "id": "0",
-                    "title": "0"
-                  },
-                  {
-                    "id": "1",
-                    "title": "1"
-                  },
-                  {
-                    "id": "2",
-                    "title": "2"
-                  },
-                  {
-                    "id": "3",
-                    "title": "3"
-                  },
-                  {
-                    "id": "4",
-                    "title": "4"
-                  },
-                  {
-                    "id": "5",
-                    "title": "5"
-                  }
-                ],
-                "init-value": "0"
+                "type": "CheckboxGroup",
+                "name": "cremas",
+                "label": "Cremas",
+                "description": "Elige hasta el maximo indicado para este tamano.",
+                "data-source": "${data.cremas_opciones}",
+                "max-selected-items": "${data.cremas_max}"
               }
             ]
           },
@@ -543,11 +403,7 @@
                 "cantidad": "${form.cantidad}",
                 "opcion": "${form.opcion}",
                 "presa": "${form.presa}",
-                "crema_mayonesa": "${form.crema_mayonesa}",
-                "crema_ketchup": "${form.crema_ketchup}",
-                "crema_aji": "${form.crema_aji}",
-                "crema_mostaza": "${form.crema_mostaza}",
-                "crema_vinagreta": "${form.crema_vinagreta}"
+                "cremas": "${form.cremas}"
               }
             }
           }
@@ -656,9 +512,6 @@
               "id": {
                 "type": "string"
               },
-              "name": {
-                "type": "string"
-              },
               "main-content": {
                 "type": "object",
                 "properties": {
@@ -690,7 +543,6 @@
           "__example__": [
             {
               "id": "octavo_pollo",
-              "name": "octavo_pollo",
               "main-content": {
                 "title": "1/8 de pollo",
                 "metadata": "S/13"
@@ -780,7 +632,8 @@
               {
                 "type": "TextInput",
                 "name": "direccion",
-                "label": "Direccion de delivery",
+                "label": "Direccion",
+                "required": true,
                 "input-type": "text"
               }
             ]
@@ -788,7 +641,7 @@
           {
             "type": "TextArea",
             "name": "referencia",
-            "label": "Referencia / indicaciones (opcional)"
+            "label": "Nota"
           },
           {
             "type": "TextBody",
@@ -887,7 +740,7 @@
                 "name": "comprobante",
                 "label": "Comprobante de pago",
                 "description": "Adjunta una foto legible del pago.",
-                "photo-source": "camera_gallery",
+                "photo-source": "gallery",
                 "min-uploaded-photos": 1,
                 "max-uploaded-photos": 1
               }
@@ -904,7 +757,8 @@
               {
                 "type": "TextInput",
                 "name": "billete",
-                "label": "Con que billete pagas? (S/)",
+                "label": "Billete (S/)",
+                "required": true,
                 "input-type": "number"
               }
             ]

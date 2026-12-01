@@ -14,7 +14,6 @@ const LIST_ITEMS_SCHEMA = {
     type: 'object',
     properties: {
       id: { type: 'string' },
-      name: { type: 'string' },
       'main-content': {
         type: 'object',
         properties: {
@@ -35,7 +34,6 @@ const LIST_ITEMS_SCHEMA = {
   __example__: [
     {
       id: 'octavo_pollo',
-      name: 'octavo_pollo',
       'main-content': { title: '1/8 de pollo', metadata: 'S/13' },
       'on-click-action': { name: 'data_exchange', payload: {} },
     },
@@ -102,7 +100,6 @@ const categoriaScreen = {
 };
 
 // ---------- PRODUCTO ----------
-const cremaIds = carta.cremas; // ["mayonesa","ketchup","aji","mostaza","vinagreta"]
 
 const productoScreen = {
   id: 'PRODUCTO',
@@ -116,6 +113,12 @@ const productoScreen = {
     precio_texto: { type: 'string', __example__: 'S/13' },
     mostrar_presa: { type: 'boolean', __example__: false },
     mostrar_cremas: { type: 'boolean', __example__: false },
+    cremas_opciones: {
+      type: 'array',
+      items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' } } },
+      __example__: [{ id: 'mayonesa', title: 'Mayonesa' }],
+    },
+    cremas_max: { type: 'number', __example__: 5 },
     mostrar_opciones: { type: 'boolean', __example__: false },
     opciones: {
       type: 'array',
@@ -168,14 +171,14 @@ const productoScreen = {
         type: 'If',
         condition: '${data.mostrar_cremas} == true',
         then: [
-          textBody('Cremas (se validan al agregar al pedido)'),
-          ...cremaIds.map((crema) => ({
-            type: 'Dropdown',
-            name: `crema_${crema}`,
-            label: crema.charAt(0).toUpperCase() + crema.slice(1),
-            'data-source': Array.from({ length: 6 }, (_, i) => ({ id: String(i), title: String(i) })),
-            'init-value': '0',
-          })),
+          {
+            type: 'CheckboxGroup',
+            name: 'cremas',
+            label: 'Cremas',
+            description: 'Elige hasta el maximo indicado para este tamano.',
+            'data-source': '${data.cremas_opciones}',
+            'max-selected-items': '${data.cremas_max}',
+          },
         ],
       },
       footer('Agregar al pedido', 'data_exchange', {
@@ -186,7 +189,7 @@ const productoScreen = {
         cantidad: '${form.cantidad}',
         opcion: '${form.opcion}',
         presa: '${form.presa}',
-        ...Object.fromEntries(cremaIds.map((c) => [`crema_${c}`, `\${form.crema_${c}}`])),
+        cremas: '${form.cremas}',
       }),
     ],
   },
@@ -278,9 +281,9 @@ const entregaScreen = {
       {
         type: 'If',
         condition: "${form.tipo_entrega} == 'delivery'",
-        then: [{ type: 'TextInput', name: 'direccion', label: 'Direccion de delivery', 'input-type': 'text' }],
+        then: [{ type: 'TextInput', name: 'direccion', label: 'Direccion', required: true, 'input-type': 'text' }],
       },
-      { type: 'TextArea', name: 'referencia', label: 'Referencia / indicaciones (opcional)' },
+      { type: 'TextArea', name: 'referencia', label: 'Nota' },
       textBody('${data.total_texto}'),
       footer('Continuar', 'data_exchange', {
         accion: 'continuar',
@@ -335,7 +338,7 @@ const pagoScreen = {
             name: 'comprobante',
             label: 'Comprobante de pago',
             description: 'Adjunta una foto legible del pago.',
-            'photo-source': 'camera_gallery',
+            'photo-source': 'gallery',
             'min-uploaded-photos': 1,
             'max-uploaded-photos': 1,
           },
@@ -346,7 +349,7 @@ const pagoScreen = {
         condition: "${form.metodo} == 'efectivo'",
         then: [
           textBody('Paga al recibir tu pedido.'),
-          { type: 'TextInput', name: 'billete', label: 'Con que billete pagas? (S/)', 'input-type': 'number' },
+          { type: 'TextInput', name: 'billete', label: 'Billete (S/)', required: true, 'input-type': 'number' },
         ],
       },
       {

@@ -41,6 +41,23 @@ function getNumber(data: Record<string, unknown>, key: string): number | undefin
   return undefined;
 }
 
+// Defensivo: el formato exacto en que WhatsApp entrega un CheckboxGroup
+// seleccionado no esta del todo documentado (array de strings vs de objetos
+// {id,...}), asi que se acepta cualquiera de los dos.
+function getStringArray(data: Record<string, unknown>, key: string): string[] {
+  const value = data[key];
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((v) => {
+      if (typeof v === 'string') return v;
+      if (v && typeof v === 'object' && 'id' in v && typeof (v as { id: unknown }).id === 'string') {
+        return (v as { id: string }).id;
+      }
+      return undefined;
+    })
+    .filter((v): v is string => v !== undefined);
+}
+
 // ---------- MENU ----------
 
 function construirMenu(cartJson: string): ScreenResponse {
@@ -50,7 +67,6 @@ function construirMenu(cartJson: string): ScreenResponse {
   for (const promo of carta.promos) {
     items.push({
       id: promo.id,
-      name: promo.id,
       'main-content': { title: promo.nombre, metadata: `S/${promo.precio}` },
       'on-click-action': { name: 'data_exchange', payload: { selected: `promo:${promo.id}`, cart_json: cartJson } },
     });
@@ -60,7 +76,6 @@ function construirMenu(cartJson: string): ScreenResponse {
     const desde = Math.min(...categoria.productos.map((p) => p.precio));
     items.push({
       id: categoria.id,
-      name: categoria.id,
       'main-content': { title: categoria.nombre, metadata: `Desde S/${desde}` },
       'on-click-action': { name: 'data_exchange', payload: { selected: `categoria:${categoria.id}`, cart_json: cartJson } },
     });
@@ -69,7 +84,6 @@ function construirMenu(cartJson: string): ScreenResponse {
   if (cart.length > 0) {
     items.push({
       id: 'ver_carrito',
-      name: 'ver_carrito',
       'main-content': { title: `Ver carrito (${cart.length})` },
       'on-click-action': { name: 'data_exchange', payload: { selected: 'ver_carrito', cart_json: cartJson } },
     });
@@ -96,7 +110,6 @@ function construirCategoria(categoriaId: string, cartJson: string): ScreenRespon
 
   const items: Record<string, unknown>[] = categoria.productos.map((p) => ({
     id: p.id,
-    name: p.id,
     'main-content': { title: p.nombre, metadata: `S/${p.precio}` },
     'on-click-action': {
       name: 'data_exchange',
@@ -108,7 +121,6 @@ function construirCategoria(categoriaId: string, cartJson: string): ScreenRespon
   if (cart.length > 0) {
     items.push({
       id: 'ver_carrito',
-      name: 'ver_carrito',
       'main-content': { title: `Ver carrito (${cart.length})` },
       'on-click-action': { name: 'data_exchange', payload: { selected: 'ver_carrito', categoria_id: categoriaId, cart_json: cartJson } },
     });
@@ -154,6 +166,8 @@ function construirProducto(
       precio_texto: `S/${producto.precio}`,
       mostrar_presa: producto.requiere_presa === true,
       mostrar_cremas: producto.lleva_cremas === true,
+      cremas_opciones: carta.cremas.map((c) => ({ id: c, title: c.charAt(0).toUpperCase() + c.slice(1) })),
+      cremas_max: typeof producto.cremas_incluidas === 'number' ? producto.cremas_incluidas : carta.cremas.length,
       mostrar_opciones: Array.isArray(producto.opciones) && producto.opciones.length > 0,
       opciones: (producto.opciones ?? []).map((o) => ({ id: o, title: o })),
       error_mensaje: errorMensaje,
@@ -169,18 +183,14 @@ function manejarProducto(data: Record<string, unknown>): ScreenResponse {
   const presaRaw = getString(data, 'presa');
   const opcion = getString(data, 'opcion');
 
-  const cremas: Record<string, number> = {};
-  for (const crema of carta.cremas) {
-    const cantidadCrema = getNumber(data, `crema_${crema}`);
-    if (cantidadCrema && cantidadCrema > 0) cremas[crema] = cantidadCrema;
-  }
+  const cremas = getStringArray(data, 'cremas');
 
   const nuevoItem: CartItem = {
     productoId,
     cantidad,
     ...(presaRaw === 'pierna' || presaRaw === 'pecho' ? { presa: presaRaw } : {}),
     ...(opcion ? { opcion } : {}),
-    ...(Object.keys(cremas).length > 0 ? { cremas } : {}),
+    ...(cremas.length > 0 ? { cremas } : {}),
   };
 
   const error = validarNuevoItem(nuevoItem);
@@ -241,7 +251,6 @@ function construirCarritoEditar(cartJson: string): ScreenResponse {
   const { lines } = calcularCarrito(parseCart(cartJson));
   const listItems = lines.map((line, index) => ({
     id: String(index),
-    name: String(index),
     'main-content': { title: `${line.item.cantidad} x ${line.producto.nombre}`, metadata: 'Quitar' },
     'on-click-action': { name: 'data_exchange', payload: { quitar_indice: String(index), cart_json: cartJson } },
   }));
