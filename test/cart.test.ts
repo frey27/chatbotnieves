@@ -38,16 +38,16 @@ describe('validarNuevoItem', () => {
     const error = validarNuevoItem({
       productoId: 'octavo_pollo', // cremas_incluidas: 5
       cantidad: 1,
-      cremas: ['mayonesa', 'ketchup', 'aji', 'mostaza', 'vinagreta', 'mayonesa'],
+      cremas: { mayonesa: 3, ketchup: 3 },
     });
     expect(error).toMatch(/5 cremas/);
   });
 
-  it('acepta cremas dentro del limite', () => {
+  it('acepta cremas dentro del limite (3 aji + 2 mayonesa = 5)', () => {
     const error = validarNuevoItem({
       productoId: 'octavo_pollo',
       cantidad: 1,
-      cremas: ['mayonesa', 'ketchup'],
+      cremas: { aji: 3, mayonesa: 2 },
     });
     expect(error).toBeNull();
   });
@@ -57,7 +57,7 @@ describe('validarNuevoItem', () => {
   });
 
   it('rechaza cremas en un producto que no las admite', () => {
-    const error = validarNuevoItem({ productoId: 'salchinuggets', cantidad: 1, cremas: ['mayonesa'] });
+    const error = validarNuevoItem({ productoId: 'salchinuggets', cantidad: 1, cremas: { mayonesa: 1 } });
     expect(error).toMatch(/no admite cremas/);
   });
 
@@ -69,9 +69,7 @@ describe('validarNuevoItem', () => {
 
 describe('calcularCarrito revalida la estructura (no solo el precio)', () => {
   it('descarta una linea con cremas manipuladas a mano que exceden el limite', () => {
-    const cartJson = JSON.stringify([
-      { productoId: 'octavo_pollo', cantidad: 1, cremas: ['mayonesa', 'ketchup', 'aji', 'mostaza', 'vinagreta', 'mayonesa'] },
-    ]);
+    const cartJson = JSON.stringify([{ productoId: 'octavo_pollo', cantidad: 1, cremas: { mayonesa: 10 } }]);
     const { lines, total } = calcularCarrito(parseCart(cartJson));
     expect(lines).toHaveLength(0);
     expect(total).toBe(0);
@@ -111,8 +109,8 @@ describe('carritoIncluyePromoSoloDelivery', () => {
 describe('describirLinea', () => {
   it('arma la descripcion con presa y cremas elegidas', () => {
     const { lines } = calcularCarrito([
-      { productoId: 'cuarto_pollo', cantidad: 1, presa: 'pierna', cremas: ['mayonesa', 'ketchup'] },
+      { productoId: 'cuarto_pollo', cantidad: 1, presa: 'pierna', cremas: { mayonesa: 2, ketchup: 1, aji: 0 } },
     ]);
-    expect(describirLinea(lines[0]!)).toBe('Pierna · mayonesa, ketchup');
+    expect(describirLinea(lines[0]!)).toBe('Pierna · mayonesa x2, ketchup x1');
   });
 });

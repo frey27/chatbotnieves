@@ -41,23 +41,6 @@ function getNumber(data: Record<string, unknown>, key: string): number | undefin
   return undefined;
 }
 
-// Defensivo: el formato exacto en que WhatsApp entrega un CheckboxGroup
-// seleccionado no esta del todo documentado (array de strings vs de objetos
-// {id,...}), asi que se acepta cualquiera de los dos.
-function getStringArray(data: Record<string, unknown>, key: string): string[] {
-  const value = data[key];
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((v) => {
-      if (typeof v === 'string') return v;
-      if (v && typeof v === 'object' && 'id' in v && typeof (v as { id: unknown }).id === 'string') {
-        return (v as { id: string }).id;
-      }
-      return undefined;
-    })
-    .filter((v): v is string => v !== undefined);
-}
-
 // ---------- MENU ----------
 
 function construirMenu(cartJson: string): ScreenResponse {
@@ -166,8 +149,8 @@ function construirProducto(
       precio_texto: `S/${producto.precio}`,
       mostrar_presa: producto.requiere_presa === true,
       mostrar_cremas: producto.lleva_cremas === true,
-      cremas_opciones: carta.cremas.map((c) => ({ id: c, title: c.charAt(0).toUpperCase() + c.slice(1) })),
-      cremas_max: typeof producto.cremas_incluidas === 'number' ? producto.cremas_incluidas : carta.cremas.length,
+      cremas_max_texto:
+        typeof producto.cremas_incluidas === 'number' ? `Elige hasta ${producto.cremas_incluidas} cremas en total.` : '',
       mostrar_opciones: Array.isArray(producto.opciones) && producto.opciones.length > 0,
       opciones: (producto.opciones ?? []).map((o) => ({ id: o, title: o })),
       error_mensaje: errorMensaje,
@@ -180,20 +163,35 @@ function manejarProducto(data: Record<string, unknown>): ScreenResponse {
   const productoId = getString(data, 'producto_id') ?? '';
   const categoriaId = getString(data, 'categoria_id') || null;
   const cantidad = getNumber(data, 'cantidad') ?? 1;
-  const presaRaw = getString(data, 'presa');
-  const opcion = getString(data, 'opcion');
 
-  const cremas = getStringArray(data, 'cremas');
+  const producto = buscarProducto(productoId);
+  if (!producto) return construirMenu(cartJson);
+
+  // Los campos de presa/opcion/cremas solo se leen si de verdad aplican a ESTE
+  // producto. WhatsApp a veces reenvia valores "pegados" de la pantalla PRODUCTO
+  // anterior (mismo screen id, otro producto) aunque el componente ya no se
+  // haya mostrado; ignorarlos aqui evita errores falsos como "este producto no
+  // admite cremas" en un producto que nunca mostro el selector de cremas.
+  const presaRaw = producto.requiere_presa ? getString(data, 'presa') : undefined;
+  const opcion = producto.opciones && producto.opciones.length > 0 ? getString(data, 'opcion') : undefined;
+
+  const cremas: Record<string, number> = {};
+  if (producto.lleva_cremas) {
+    for (const crema of carta.cremas) {
+      const cantidadCrema = getNumber(data, `crema_${crema}`);
+      if (cantidadCrema && cantidadCrema > 0) cremas[crema] = cantidadCrema;
+    }
+  }
 
   const nuevoItem: CartItem = {
     productoId,
     cantidad,
     ...(presaRaw === 'pierna' || presaRaw === 'pecho' ? { presa: presaRaw } : {}),
     ...(opcion ? { opcion } : {}),
-    ...(cremas.length > 0 ? { cremas } : {}),
+    ...(Object.keys(cremas).length > 0 ? { cremas } : {}),
   };
 
-  const error = validarNuevoItem(nuevoItem);
+  const error = validarNuevoItem(nuevoItem, producto);
   if (error) return construirProducto(productoId, categoriaId, cartJson, error);
 
   const cart = parseCart(cartJson);

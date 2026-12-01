@@ -5,7 +5,7 @@ export const cartItemSchema = z.object({
   productoId: z.string(),
   cantidad: z.number().int().min(1).max(10),
   presa: z.enum(['pierna', 'pecho']).optional(),
-  cremas: z.array(z.string()).optional(),
+  cremas: z.record(z.string(), z.number().int().min(0)).optional(),
   opcion: z.string().optional(),
 });
 
@@ -55,14 +55,15 @@ export function validarNuevoItem(item: CartItem, producto?: Producto): string | 
     return `Opcion invalida: ${item.opcion}.`;
   }
 
-  if (item.cremas && item.cremas.length > 0) {
+  if (item.cremas) {
     if (!prod.lleva_cremas) return 'Este producto no admite cremas.';
     const cremasValidas = new Set(carta.cremas);
-    for (const nombre of item.cremas) {
+    for (const nombre of Object.keys(item.cremas)) {
       if (!cremasValidas.has(nombre)) return `Crema invalida: ${nombre}.`;
     }
-    if (typeof prod.cremas_incluidas === 'number' && item.cremas.length > prod.cremas_incluidas) {
-      return `Puedes elegir hasta ${prod.cremas_incluidas} cremas.`;
+    const total = Object.values(item.cremas).reduce((a, b) => a + b, 0);
+    if (typeof prod.cremas_incluidas === 'number' && total > prod.cremas_incluidas) {
+      return `Puedes elegir hasta ${prod.cremas_incluidas} cremas en total.`;
     }
   }
 
@@ -101,8 +102,11 @@ export function describirLinea(line: CartLine): string {
   const partes: string[] = [];
   if (line.item.presa) partes.push(line.item.presa === 'pierna' ? 'Pierna' : 'Pecho');
   if (line.item.opcion) partes.push(line.item.opcion);
-  if (line.item.cremas && line.item.cremas.length > 0) {
-    partes.push(line.item.cremas.join(', '));
+  if (line.item.cremas) {
+    const cremasElegidas = Object.entries(line.item.cremas)
+      .filter(([, cantidad]) => cantidad > 0)
+      .map(([nombre, cantidad]) => `${nombre} x${cantidad}`);
+    if (cremasElegidas.length > 0) partes.push(cremasElegidas.join(', '));
   }
   return partes.join(' · ');
 }

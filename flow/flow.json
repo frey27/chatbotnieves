@@ -215,29 +215,9 @@
           "type": "boolean",
           "__example__": false
         },
-        "cremas_opciones": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "title": {
-                "type": "string"
-              }
-            }
-          },
-          "__example__": [
-            {
-              "id": "mayonesa",
-              "title": "Mayonesa"
-            }
-          ]
-        },
-        "cremas_max": {
-          "type": "number",
-          "__example__": 5
+        "cremas_max_texto": {
+          "type": "string",
+          "__example__": "Elige hasta 5 cremas en total."
         },
         "mostrar_opciones": {
           "type": "boolean",
@@ -381,12 +361,38 @@
             "condition": "${data.mostrar_cremas} == true",
             "then": [
               {
-                "type": "CheckboxGroup",
-                "name": "cremas",
-                "label": "Cremas",
-                "description": "Elige hasta el maximo indicado para este tamano.",
-                "data-source": "${data.cremas_opciones}",
-                "max-selected-items": "${data.cremas_max}"
+                "type": "TextBody",
+                "text": "${data.cremas_max_texto}"
+              },
+              {
+                "type": "TextInput",
+                "name": "crema_mayonesa",
+                "label": "Mayonesa",
+                "input-type": "number"
+              },
+              {
+                "type": "TextInput",
+                "name": "crema_ketchup",
+                "label": "Ketchup",
+                "input-type": "number"
+              },
+              {
+                "type": "TextInput",
+                "name": "crema_aji",
+                "label": "Aji",
+                "input-type": "number"
+              },
+              {
+                "type": "TextInput",
+                "name": "crema_mostaza",
+                "label": "Mostaza",
+                "input-type": "number"
+              },
+              {
+                "type": "TextInput",
+                "name": "crema_vinagreta",
+                "label": "Vinagreta",
+                "input-type": "number"
               }
             ]
           },
@@ -403,7 +409,11 @@
                 "cantidad": "${form.cantidad}",
                 "opcion": "${form.opcion}",
                 "presa": "${form.presa}",
-                "cremas": "${form.cremas}"
+                "crema_mayonesa": "${form.crema_mayonesa}",
+                "crema_ketchup": "${form.crema_ketchup}",
+                "crema_aji": "${form.crema_aji}",
+                "crema_mostaza": "${form.crema_mostaza}",
+                "crema_vinagreta": "${form.crema_vinagreta}"
               }
             }
           }
@@ -732,8 +742,15 @@
             "condition": "${form.metodo} == 'yape_plin'",
             "then": [
               {
+                "type": "Image",
+                "src": "iVBORw0KGgoAAAANSUhEUgAAASwAAAEsCAIAAAD2HxkiAAADiklEQVR42u3dwW0qQRBF0YdFDINFKo6fXJCj8No7a8zQVVPn7JG+MVd0f2meL7f7FmCdD28BiBBECIgQRAiIEEQIiBBECIgQRAiIEEQIiBBECIgQRAiIEEQIHOfqLfi75+N73ws/v7ZVr/Vb800IiBBECLzjTrj73nI096KZ9/BGnyvfhOA4CiIERAgiBEQIIgRECCIERAgiBEQIIgRECPEoE3nZ0yurXosIX//BWviAWcedmGnbNh0/V46j4E4IIgRECCIERAgiBEQIIgRECCIERAgiBEQIIgRECCIERAjndrndN3/WmPhz2es+V1e/1PdsrnR87ar32XEUECGIEBAhiBAQIYgQECGIEBAhiBAQIYgQECHEn8uOJ1CIx0F9E4IIARFCbMwAWf4fMx23T0j5LR/HUUCEIEJAhCBCQIQgQkCEIEJAhCBCQIQgQkCEIEJAhCBCQIQQGzNAqo3/psk+zartk46bKx1/Rx0/G46j4E4IIgRECCIERAgiBEQIIgRECCIERAgiBEQIIgRECCIERAixMQOk5sZMx92UjmzqnPsz6TgK7oQgQkCEIEJAhCBCQIQgQkCEIEJAhCBCQIQgQkCEIEJAhBAbM0Bqbsyk4eZKhm29+HkdRwERgggBEYIIARGCCAERgggBEYIIARGCCAERgggBEYIIQYTeAoiNGYiNmdggyTn3Wjr+jqb9vI6j4E4IIgRECCIERAgiBEQIIgRECCIERAgiBEQIIgRECCIERAixMQOk5sZMFu2IxMZM+a0X20WOo+BOCIgQRAiIEEQIiBBECIgQRAiIEEQIiBBECIgQRAiIEEQIxMYMpPvGzLTdlI6vjT2e8u+z4yi4E4IIARGCCAERgggBEYIIARGCCAERgggBEYIIARGCCAERQmzMAKm5MZNh+yWx11L+ver4b3YcBXdCECFwhjvh7rP40Zre5fBNCIgQRAiIEEQIiBBECIgQRAiIEEQIiBBECIgQYmMmHmWCtN+Y2d3GP2u3uVL/5522A+Q4CiIEEQIiBBECIgQRAiIEEQIiBBECIgQRAiIEEQIiBBECIoTYmImNGcjpNmam6bjXMm1Tx3EU3AkBEYIIARGCCAERgggBEYIIARGCCAERggiBdHiUyWN74JsQRAiIEDJ2YwbwTQgiBEQIIgRECCIERAgiBEQIIgRECCIERAgiBEQIIgRECCIERAgiBH77AdCR/oE9dpMpAAAAAElFTkSuQmCC",
+                "width": 150,
+                "height": 150,
+                "scale-type": "contain"
+              },
+              {
                 "type": "TextCaption",
-                "text": "TODO: falta la imagen del QR de Yape/Plin del negocio (pendiente de que la proporcionen)."
+                "text": "QR de muestra (provisional) — se reemplaza por el real del negocio mas adelante."
               },
               {
                 "type": "PhotoPicker",

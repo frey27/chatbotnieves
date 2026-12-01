@@ -3,6 +3,7 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 
 const carta = JSON.parse(readFileSync('src/carta.json', 'utf8'));
+const QR_PLACEHOLDER_B64 = readFileSync('flow/qr_placeholder.b64.txt', 'utf8').trim();
 
 const HIDDEN_FIELDS_SCHEMA = {
   cart_json: { type: 'string', __example__: '[]' },
@@ -113,12 +114,7 @@ const productoScreen = {
     precio_texto: { type: 'string', __example__: 'S/13' },
     mostrar_presa: { type: 'boolean', __example__: false },
     mostrar_cremas: { type: 'boolean', __example__: false },
-    cremas_opciones: {
-      type: 'array',
-      items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' } } },
-      __example__: [{ id: 'mayonesa', title: 'Mayonesa' }],
-    },
-    cremas_max: { type: 'number', __example__: 5 },
+    cremas_max_texto: { type: 'string', __example__: 'Elige hasta 5 cremas en total.' },
     mostrar_opciones: { type: 'boolean', __example__: false },
     opciones: {
       type: 'array',
@@ -171,14 +167,13 @@ const productoScreen = {
         type: 'If',
         condition: '${data.mostrar_cremas} == true',
         then: [
-          {
-            type: 'CheckboxGroup',
-            name: 'cremas',
-            label: 'Cremas',
-            description: 'Elige hasta el maximo indicado para este tamano.',
-            'data-source': '${data.cremas_opciones}',
-            'max-selected-items': '${data.cremas_max}',
-          },
+          textBody('${data.cremas_max_texto}'),
+          ...carta.cremas.map((crema) => ({
+            type: 'TextInput',
+            name: `crema_${crema}`,
+            label: crema.charAt(0).toUpperCase() + crema.slice(1),
+            'input-type': 'number',
+          })),
         ],
       },
       footer('Agregar al pedido', 'data_exchange', {
@@ -189,7 +184,7 @@ const productoScreen = {
         cantidad: '${form.cantidad}',
         opcion: '${form.opcion}',
         presa: '${form.presa}',
-        cremas: '${form.cremas}',
+        ...Object.fromEntries(carta.cremas.map((c) => [`crema_${c}`, `\${form.crema_${c}}`])),
       }),
     ],
   },
@@ -332,7 +327,8 @@ const pagoScreen = {
         type: 'If',
         condition: "${form.metodo} == 'yape_plin'",
         then: [
-          textCaption('TODO: falta la imagen del QR de Yape/Plin del negocio (pendiente de que la proporcionen).'),
+          { type: 'Image', src: QR_PLACEHOLDER_B64, width: 150, height: 150, 'scale-type': 'contain' },
+          textCaption('QR de muestra (provisional) — se reemplaza por el real del negocio mas adelante.'),
           {
             type: 'PhotoPicker',
             name: 'comprobante',
