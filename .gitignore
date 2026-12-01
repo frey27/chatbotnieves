@@ -2,3 +2,5 @@ node_modules/
 dist/
 .env
 *.log
+flow/private_key.pem
+flow/public_key.pem

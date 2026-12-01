@@ -4,6 +4,8 @@ import { config } from './config.js';
 import { logger } from './logger.js';
 import { isValidSignature } from './signature.js';
 import { routeWebhookEvent } from './router.js';
+import { decryptFlowRequest, encryptFlowResponse, type EncryptedFlowRequest } from './flow-crypto.js';
+import { handleFlowAction, type FlowRequestBody } from './flow-handler.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -66,6 +68,40 @@ export function buildServer() {
     routeWebhookEvent(req.body).catch((err) => {
       logger.error({ event: 'route_webhook_event_failed', err });
     });
+  });
+
+  app.post('/flow', async (req, reply) => {
+    logger.info({ event: 'flow_post_received' });
+    const signatureHeader = req.headers['x-hub-signature-256'];
+    const rawBody = req.rawBody ?? Buffer.alloc(0);
+
+    if (
+      typeof signatureHeader !== 'string' ||
+      !isValidSignature(rawBody, signatureHeader, config.WHATSAPP_APP_SECRET)
+    ) {
+      // 432: codigo especifico de Meta para firma invalida en el endpoint del Flow.
+      logger.warn({ event: 'flow_signature_invalid' });
+      reply.code(432).send('Invalid signature');
+      return;
+    }
+
+    try {
+      const { decryptedBody, aesKey, iv } = decryptFlowRequest(
+        req.body as EncryptedFlowRequest,
+        config.WHATSAPP_FLOW_PRIVATE_KEY,
+      );
+      logger.info({ event: 'flow_action', action: (decryptedBody as FlowRequestBody).action });
+
+      const responsePayload = handleFlowAction(decryptedBody as FlowRequestBody);
+      const encryptedResponse = encryptFlowResponse(responsePayload, aesKey, iv);
+
+      reply.header('Content-Type', 'text/plain').code(200).send(encryptedResponse);
+    } catch (err) {
+      // 421: codigo especifico de Meta para forzar que el cliente vuelva a
+      // descargar la llave publica y reintente (fallo de desencriptado).
+      logger.warn({ event: 'flow_decryption_failed', err });
+      reply.code(421).send('Decryption failed');
+    }
   });
 
   return app;

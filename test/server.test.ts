@@ -56,3 +56,16 @@ describe('POST /webhook (firma)', () => {
     expect(res.body).toBe('EVENT_RECEIVED');
   });
 });
+
+describe('POST /flow (firma)', () => {
+  it('responde 432 (codigo especifico de Meta) ante una firma invalida', async () => {
+    const app = buildServer();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/flow',
+      payload: { encrypted_flow_data: 'x', encrypted_aes_key: 'y', initial_vector: 'z' },
+      headers: { 'x-hub-signature-256': 'sha256=0000' },
+    });
+    expect(res.statusCode).toBe(432);
+  });
+});
