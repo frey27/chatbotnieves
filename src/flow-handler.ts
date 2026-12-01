@@ -1,3 +1,15 @@
+import { buscarCategoria, buscarProducto, carta } from './carta.js';
+import {
+  calcularCarrito,
+  carritoIncluyePromoSoloDelivery,
+  describirLinea,
+  parseCart,
+  serializeCart,
+  validarNuevoItem,
+  type CartItem,
+} from './cart.js';
+import { calcularVuelto } from './pago.js';
+
 export interface FlowRequestBody {
   version: string;
   action: 'ping' | 'INIT' | 'BACK' | 'data_exchange';
@@ -6,12 +18,378 @@ export interface FlowRequestBody {
   flow_token?: string;
 }
 
-// La logica real del menu/carrito se arma en la Etapa 3; por ahora solo hay
-// una pantalla placeholder (MENU) y el ping de salud que exige Meta.
-export function handleFlowAction(body: FlowRequestBody): unknown {
-  if (body.action === 'ping') {
-    return { data: { status: 'active' } };
+interface ScreenResponse {
+  screen: string;
+  data: Record<string, unknown>;
+}
+
+function getString(data: Record<string, unknown>, key: string): string | undefined {
+  const value = data[key];
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return String(value);
+  return undefined;
+}
+
+function getNumber(data: Record<string, unknown>, key: string): number | undefined {
+  const value = data[key];
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const n = Number(value);
+    return Number.isNaN(n) ? undefined : n;
+  }
+  return undefined;
+}
+
+// ---------- MENU ----------
+
+function construirMenu(cartJson: string): ScreenResponse {
+  const cart = parseCart(cartJson);
+  const items: Record<string, unknown>[] = [];
+
+  for (const promo of carta.promos) {
+    items.push({
+      id: promo.id,
+      name: promo.id,
+      'main-content': { title: promo.nombre, metadata: `S/${promo.precio}` },
+      'on-click-action': { name: 'data_exchange', payload: { selected: `promo:${promo.id}`, cart_json: cartJson } },
+    });
   }
 
-  return { screen: 'MENU', data: {} };
+  for (const categoria of carta.categorias) {
+    const desde = Math.min(...categoria.productos.map((p) => p.precio));
+    items.push({
+      id: categoria.id,
+      name: categoria.id,
+      'main-content': { title: categoria.nombre, metadata: `Desde S/${desde}` },
+      'on-click-action': { name: 'data_exchange', payload: { selected: `categoria:${categoria.id}`, cart_json: cartJson } },
+    });
+  }
+
+  if (cart.length > 0) {
+    items.push({
+      id: 'ver_carrito',
+      name: 'ver_carrito',
+      'main-content': { title: `Ver carrito (${cart.length})` },
+      'on-click-action': { name: 'data_exchange', payload: { selected: 'ver_carrito', cart_json: cartJson } },
+    });
+  }
+
+  return { screen: 'MENU', data: { cart_json: cartJson, list_items: items } };
+}
+
+function manejarMenu(data: Record<string, unknown>): ScreenResponse {
+  const cartJson = getString(data, 'cart_json') ?? '[]';
+  const selected = getString(data, 'selected') ?? '';
+
+  if (selected === 'ver_carrito') return construirCarrito(cartJson);
+  if (selected.startsWith('promo:')) return construirProducto(selected.slice('promo:'.length), null, cartJson);
+  if (selected.startsWith('categoria:')) return construirCategoria(selected.slice('categoria:'.length), cartJson);
+  return construirMenu(cartJson);
+}
+
+// ---------- CATEGORIA ----------
+
+function construirCategoria(categoriaId: string, cartJson: string): ScreenResponse {
+  const categoria = buscarCategoria(categoriaId);
+  if (!categoria) return construirMenu(cartJson);
+
+  const items: Record<string, unknown>[] = categoria.productos.map((p) => ({
+    id: p.id,
+    name: p.id,
+    'main-content': { title: p.nombre, metadata: `S/${p.precio}` },
+    'on-click-action': {
+      name: 'data_exchange',
+      payload: { selected: `producto:${p.id}`, categoria_id: categoriaId, cart_json: cartJson },
+    },
+  }));
+
+  const cart = parseCart(cartJson);
+  if (cart.length > 0) {
+    items.push({
+      id: 'ver_carrito',
+      name: 'ver_carrito',
+      'main-content': { title: `Ver carrito (${cart.length})` },
+      'on-click-action': { name: 'data_exchange', payload: { selected: 'ver_carrito', categoria_id: categoriaId, cart_json: cartJson } },
+    });
+  }
+
+  return {
+    screen: 'CATEGORIA',
+    data: { cart_json: cartJson, categoria_id: categoriaId, categoria_nombre: categoria.nombre, list_items: items },
+  };
+}
+
+function manejarCategoria(data: Record<string, unknown>): ScreenResponse {
+  const cartJson = getString(data, 'cart_json') ?? '[]';
+  const selected = getString(data, 'selected') ?? '';
+  const categoriaId = getString(data, 'categoria_id') ?? '';
+
+  if (selected === 'ver_carrito') return construirCarrito(cartJson);
+  if (selected.startsWith('producto:')) {
+    return construirProducto(selected.slice('producto:'.length), categoriaId || null, cartJson);
+  }
+  return construirMenu(cartJson);
+}
+
+// ---------- PRODUCTO ----------
+
+function construirProducto(
+  productoId: string,
+  categoriaId: string | null,
+  cartJson: string,
+  errorMensaje = '',
+): ScreenResponse {
+  const producto = buscarProducto(productoId);
+  if (!producto) return construirMenu(cartJson);
+
+  return {
+    screen: 'PRODUCTO',
+    data: {
+      cart_json: cartJson,
+      producto_id: productoId,
+      categoria_id: categoriaId ?? '',
+      nombre: producto.nombre,
+      descripcion: producto.descripcion,
+      precio_texto: `S/${producto.precio}`,
+      mostrar_presa: producto.requiere_presa === true,
+      mostrar_cremas: producto.lleva_cremas === true,
+      mostrar_opciones: Array.isArray(producto.opciones) && producto.opciones.length > 0,
+      opciones: (producto.opciones ?? []).map((o) => ({ id: o, title: o })),
+      error_mensaje: errorMensaje,
+    },
+  };
+}
+
+function manejarProducto(data: Record<string, unknown>): ScreenResponse {
+  const cartJson = getString(data, 'cart_json') ?? '[]';
+  const productoId = getString(data, 'producto_id') ?? '';
+  const categoriaId = getString(data, 'categoria_id') || null;
+  const cantidad = getNumber(data, 'cantidad') ?? 1;
+  const presaRaw = getString(data, 'presa');
+  const opcion = getString(data, 'opcion');
+
+  const cremas: Record<string, number> = {};
+  for (const crema of carta.cremas) {
+    const cantidadCrema = getNumber(data, `crema_${crema}`);
+    if (cantidadCrema && cantidadCrema > 0) cremas[crema] = cantidadCrema;
+  }
+
+  const nuevoItem: CartItem = {
+    productoId,
+    cantidad,
+    ...(presaRaw === 'pierna' || presaRaw === 'pecho' ? { presa: presaRaw } : {}),
+    ...(opcion ? { opcion } : {}),
+    ...(Object.keys(cremas).length > 0 ? { cremas } : {}),
+  };
+
+  const error = validarNuevoItem(nuevoItem);
+  if (error) return construirProducto(productoId, categoriaId, cartJson, error);
+
+  const cart = parseCart(cartJson);
+  cart.push(nuevoItem);
+  const nuevoCartJson = serializeCart(cart);
+
+  // El routing_model de Meta no admite rutas hacia atras (PRODUCTO -> CATEGORIA/MENU
+  // no se puede declarar), asi que tras agregar se muestra el carrito; desde ahi
+  // "Seguir agregando" es el unico camino de regreso al menu.
+  return construirCarrito(nuevoCartJson);
+}
+
+// ---------- CARRITO ----------
+
+function construirCarrito(cartJson: string, errorMensaje = ''): ScreenResponse {
+  const { lines, total } = calcularCarrito(parseCart(cartJson));
+  const lineasTexto =
+    lines.length === 0
+      ? '_Tu carrito esta vacio._'
+      : lines
+          .map((line) => {
+            const detalle = describirLinea(line);
+            return `*${line.item.cantidad} x ${line.producto.nombre}*${detalle ? ` - ${detalle}` : ''}\nS/${line.subtotal}`;
+          })
+          .join('\n\n');
+
+  return {
+    screen: 'CARRITO',
+    data: {
+      cart_json: cartJson,
+      lineas_texto: lineasTexto,
+      total_texto: `Total: S/${total}`,
+      error_mensaje: errorMensaje,
+    },
+  };
+}
+
+function manejarCarrito(data: Record<string, unknown>): ScreenResponse {
+  const cartJson = getString(data, 'cart_json') ?? '[]';
+  const accion = getString(data, 'accion') ?? '';
+
+  if (accion === 'seguir_agregando') return construirMenu(cartJson);
+  if (accion === 'quitar_productos') return construirCarritoEditar(cartJson);
+  if (accion === 'continuar') {
+    const items = parseCart(cartJson);
+    if (items.length === 0) return construirCarrito(cartJson, 'Agrega al menos un producto antes de continuar.');
+    return construirEntrega(cartJson);
+  }
+  return construirCarrito(cartJson);
+}
+
+// ---------- CARRITO_EDITAR ----------
+
+function construirCarritoEditar(cartJson: string): ScreenResponse {
+  const { lines } = calcularCarrito(parseCart(cartJson));
+  const listItems = lines.map((line, index) => ({
+    id: String(index),
+    name: String(index),
+    'main-content': { title: `${line.item.cantidad} x ${line.producto.nombre}`, metadata: 'Quitar' },
+    'on-click-action': { name: 'data_exchange', payload: { quitar_indice: String(index), cart_json: cartJson } },
+  }));
+  return { screen: 'CARRITO_EDITAR', data: { cart_json: cartJson, list_items: listItems } };
+}
+
+function manejarCarritoEditar(data: Record<string, unknown>): ScreenResponse {
+  const cartJson = getString(data, 'cart_json') ?? '[]';
+  const indiceTexto = getString(data, 'quitar_indice');
+  const items = parseCart(cartJson);
+
+  if (indiceTexto !== undefined) {
+    const indice = Number(indiceTexto);
+    if (!Number.isNaN(indice) && indice >= 0 && indice < items.length) items.splice(indice, 1);
+  }
+
+  return construirCarrito(serializeCart(items));
+}
+
+// ---------- ENTREGA ----------
+
+function construirEntrega(cartJson: string, errorMensaje = ''): ScreenResponse {
+  const { total } = calcularCarrito(parseCart(cartJson));
+  return {
+    screen: 'ENTREGA',
+    data: { cart_json: cartJson, total_texto: `Total productos: S/${total}`, error_mensaje: errorMensaje },
+  };
+}
+
+function manejarEntrega(data: Record<string, unknown>): ScreenResponse {
+  const cartJson = getString(data, 'cart_json') ?? '[]';
+  const nombre = getString(data, 'nombre') ?? '';
+  const tipoEntrega = getString(data, 'tipo_entrega') ?? 'delivery';
+  const direccion = getString(data, 'direccion') ?? '';
+  const referencia = getString(data, 'referencia') ?? '';
+
+  if (!nombre.trim()) return construirEntrega(cartJson, 'Escribe tu nombre completo.');
+  if (tipoEntrega === 'delivery' && !direccion.trim()) {
+    return construirEntrega(cartJson, 'Escribe la direccion de delivery.');
+  }
+
+  const items = parseCart(cartJson);
+  if (tipoEntrega === 'recojo' && carritoIncluyePromoSoloDelivery(items)) {
+    return construirEntrega(
+      cartJson,
+      'La promo de pollo entero + gaseosa es solo para delivery. Quita ese producto o elige delivery.',
+    );
+  }
+
+  const entrega = { nombre, tipo_entrega: tipoEntrega, direccion, referencia };
+  return construirPago(cartJson, JSON.stringify(entrega));
+}
+
+// ---------- PAGO ----------
+
+function construirPago(cartJson: string, entregaJson: string, errorMensaje = ''): ScreenResponse {
+  const { total } = calcularCarrito(parseCart(cartJson));
+  return {
+    screen: 'PAGO',
+    data: { cart_json: cartJson, entrega_json: entregaJson, total_texto: `Total a pagar: S/${total}`, error_mensaje: errorMensaje },
+  };
+}
+
+function manejarPago(data: Record<string, unknown>): ScreenResponse {
+  const cartJson = getString(data, 'cart_json') ?? '[]';
+  const entregaJson = getString(data, 'entrega_json') ?? '{}';
+  const metodo = getString(data, 'metodo') ?? '';
+  const { total } = calcularCarrito(parseCart(cartJson));
+
+  if (!metodo) return construirPago(cartJson, entregaJson, 'Elige un metodo de pago.');
+
+  let pago: Record<string, unknown>;
+
+  if (metodo === 'yape_plin') {
+    const comprobante = data.comprobante;
+    const tieneComprobante = Array.isArray(comprobante) && comprobante.length > 0;
+    if (!tieneComprobante) return construirPago(cartJson, entregaJson, 'Adjunta la foto del comprobante de pago.');
+    pago = { metodo, comprobante_adjunto: true };
+  } else if (metodo === 'efectivo') {
+    const billete = getNumber(data, 'billete');
+    if (billete === undefined) return construirPago(cartJson, entregaJson, 'Indica con que billete pagas.');
+    const { vuelto, alcanza } = calcularVuelto(total, billete);
+    if (!alcanza) return construirPago(cartJson, entregaJson, `El monto debe ser igual o mayor a S/${total}.`);
+    pago = { metodo, billete, vuelto };
+  } else if (metodo === 'tarjeta') {
+    pago = { metodo };
+  } else {
+    return construirPago(cartJson, entregaJson, 'Metodo de pago invalido.');
+  }
+
+  return construirResumen(cartJson, entregaJson, JSON.stringify(pago));
+}
+
+// ---------- RESUMEN ----------
+
+function construirResumen(cartJson: string, entregaJson: string, pagoJson: string): ScreenResponse {
+  const { lines, total } = calcularCarrito(parseCart(cartJson));
+  const entrega = JSON.parse(entregaJson) as { nombre: string; tipo_entrega: string; direccion: string; referencia: string };
+  const pago = JSON.parse(pagoJson) as Record<string, unknown>;
+
+  const lineasTexto = lines
+    .map((line) => {
+      const detalle = describirLinea(line);
+      return `${line.item.cantidad} x ${line.producto.nombre}${detalle ? ` (${detalle})` : ''} - S/${line.subtotal}`;
+    })
+    .join('\n');
+
+  const entregaTexto =
+    entrega.tipo_entrega === 'delivery'
+      ? `Delivery a: ${entrega.direccion}${entrega.referencia ? ` (${entrega.referencia})` : ''}`
+      : 'Recojo en local';
+
+  const resumen = [`*Pedido de ${entrega.nombre}*`, lineasTexto, `Total: S/${total}`, entregaTexto, `Pago: ${pago.metodo}`].join(
+    '\n\n',
+  );
+
+  return {
+    screen: 'RESUMEN',
+    data: { resumen_texto: resumen, cart_json: cartJson, entrega_json: entregaJson, pago_json: pagoJson },
+  };
+}
+
+// ---------- Dispatcher ----------
+
+export function handleFlowAction(body: FlowRequestBody): ScreenResponse | { data: { status: string } } {
+  if (body.action === 'ping') return { data: { status: 'active' } };
+
+  const data = body.data ?? {};
+
+  if (body.action === 'INIT' || body.action === 'BACK') {
+    return construirMenu(getString(data, 'cart_json') ?? '[]');
+  }
+
+  switch (body.screen) {
+    case 'MENU':
+      return manejarMenu(data);
+    case 'CATEGORIA':
+      return manejarCategoria(data);
+    case 'PRODUCTO':
+      return manejarProducto(data);
+    case 'CARRITO':
+      return manejarCarrito(data);
+    case 'CARRITO_EDITAR':
+      return manejarCarritoEditar(data);
+    case 'ENTREGA':
+      return manejarEntrega(data);
+    case 'PAGO':
+      return manejarPago(data);
+    default:
+      return construirMenu('[]');
+  }
 }

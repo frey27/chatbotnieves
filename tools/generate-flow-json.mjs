@@ -1,0 +1,427 @@
+// Genera flow/flow.json a partir de la carta, para no repetir a mano los
+// bloques de texto/JSON que se repiten entre pantallas (ver docs/RUNBOOK.md).
+import { writeFileSync, readFileSync } from 'node:fs';
+
+const carta = JSON.parse(readFileSync('src/carta.json', 'utf8'));
+
+const HIDDEN_FIELDS_SCHEMA = {
+  cart_json: { type: 'string', __example__: '[]' },
+};
+
+const LIST_ITEMS_SCHEMA = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: {
+      id: { type: 'string' },
+      name: { type: 'string' },
+      'main-content': {
+        type: 'object',
+        properties: {
+          title: { type: 'string' },
+          description: { type: 'string' },
+          metadata: { type: 'string' },
+        },
+      },
+      'on-click-action': {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          payload: { type: 'object', properties: {} },
+        },
+      },
+    },
+  },
+  __example__: [
+    {
+      id: 'octavo_pollo',
+      name: 'octavo_pollo',
+      'main-content': { title: '1/8 de pollo', metadata: 'S/13' },
+      'on-click-action': { name: 'data_exchange', payload: {} },
+    },
+  ],
+};
+
+function footer(label, action, payload, extra = {}) {
+  return { type: 'Footer', label, 'on-click-action': { name: action, payload }, ...extra };
+}
+
+function textHeading(text) {
+  return { type: 'TextHeading', text };
+}
+function textBody(text, extra = {}) {
+  return { type: 'TextBody', text, ...extra };
+}
+function textCaption(text, extra = {}) {
+  return { type: 'TextCaption', text, ...extra };
+}
+
+// ---------- MENU ----------
+const menuScreen = {
+  id: 'MENU',
+  title: 'Las Nieves',
+  data: {
+    ...HIDDEN_FIELDS_SCHEMA,
+    list_items: LIST_ITEMS_SCHEMA,
+  },
+  layout: {
+    type: 'SingleColumnLayout',
+    children: [
+      {
+        type: 'NavigationList',
+        name: 'menu_list',
+        label: 'Las Nieves',
+        description: 'Que te provoca hoy?',
+        'list-items': '${data.list_items}',
+      },
+    ],
+  },
+};
+
+// ---------- CATEGORIA ----------
+const categoriaScreen = {
+  id: 'CATEGORIA',
+  title: 'Categoria',
+  data: {
+    ...HIDDEN_FIELDS_SCHEMA,
+    categoria_id: { type: 'string', __example__: 'pollos' },
+    categoria_nombre: { type: 'string', __example__: 'Pollos' },
+    list_items: LIST_ITEMS_SCHEMA,
+  },
+  layout: {
+    type: 'SingleColumnLayout',
+    children: [
+      {
+        type: 'NavigationList',
+        name: 'categoria_list',
+        label: '${data.categoria_nombre}',
+        'list-items': '${data.list_items}',
+      },
+    ],
+  },
+};
+
+// ---------- PRODUCTO ----------
+const cremaIds = carta.cremas; // ["mayonesa","ketchup","aji","mostaza","vinagreta"]
+
+const productoScreen = {
+  id: 'PRODUCTO',
+  title: 'Personaliza tu pedido',
+  data: {
+    ...HIDDEN_FIELDS_SCHEMA,
+    producto_id: { type: 'string', __example__: 'octavo_pollo' },
+    categoria_id: { type: 'string', __example__: 'pollos' },
+    nombre: { type: 'string', __example__: '1/8 de pollo' },
+    descripcion: { type: 'string', __example__: 'Incluye papas, ensalada y cremas.' },
+    precio_texto: { type: 'string', __example__: 'S/13' },
+    mostrar_presa: { type: 'boolean', __example__: false },
+    mostrar_cremas: { type: 'boolean', __example__: false },
+    mostrar_opciones: { type: 'boolean', __example__: false },
+    opciones: {
+      type: 'array',
+      items: { type: 'object', properties: { id: { type: 'string' }, title: { type: 'string' } } },
+      __example__: [{ id: 'Inca Kola', title: 'Inca Kola' }],
+    },
+    error_mensaje: { type: 'string', __example__: '' },
+  },
+  layout: {
+    type: 'SingleColumnLayout',
+    children: [
+      textHeading('${data.nombre}'),
+      textBody('${data.descripcion}'),
+      textBody('${data.precio_texto}'),
+      {
+        type: 'If',
+        condition: '${data.error_mensaje} != \'\'',
+        then: [textCaption('${data.error_mensaje}')],
+      },
+      {
+        type: 'Dropdown',
+        name: 'cantidad',
+        label: 'Cantidad',
+        required: true,
+        'data-source': Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), title: String(i + 1) })),
+        'init-value': '1',
+      },
+      {
+        type: 'If',
+        condition: '${data.mostrar_opciones} == true',
+        then: [{ type: 'Dropdown', name: 'opcion', label: 'Opcion', 'data-source': '${data.opciones}' }],
+      },
+      {
+        type: 'If',
+        condition: '${data.mostrar_presa} == true',
+        then: [
+          {
+            type: 'RadioButtonsGroup',
+            name: 'presa',
+            label: 'Presa',
+            required: true,
+            'data-source': [
+              { id: 'pierna', title: 'Pierna' },
+              { id: 'pecho', title: 'Pecho' },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'If',
+        condition: '${data.mostrar_cremas} == true',
+        then: [
+          textBody('Cremas (se validan al agregar al pedido)'),
+          ...cremaIds.map((crema) => ({
+            type: 'Dropdown',
+            name: `crema_${crema}`,
+            label: crema.charAt(0).toUpperCase() + crema.slice(1),
+            'data-source': Array.from({ length: 6 }, (_, i) => ({ id: String(i), title: String(i) })),
+            'init-value': '0',
+          })),
+        ],
+      },
+      footer('Agregar al pedido', 'data_exchange', {
+        accion: 'agregar',
+        producto_id: '${data.producto_id}',
+        categoria_id: '${data.categoria_id}',
+        cart_json: '${data.cart_json}',
+        cantidad: '${form.cantidad}',
+        opcion: '${form.opcion}',
+        presa: '${form.presa}',
+        ...Object.fromEntries(cremaIds.map((c) => [`crema_${c}`, `\${form.crema_${c}}`])),
+      }),
+    ],
+  },
+};
+
+// ---------- CARRITO ----------
+const carritoScreen = {
+  id: 'CARRITO',
+  title: 'Tu carrito',
+  data: {
+    ...HIDDEN_FIELDS_SCHEMA,
+    lineas_texto: { type: 'string', __example__: '1 x 1/8 de pollo - S/13' },
+    total_texto: { type: 'string', __example__: 'Total: S/13' },
+    error_mensaje: { type: 'string', __example__: '' },
+  },
+  layout: {
+    type: 'SingleColumnLayout',
+    children: [
+      textHeading('Tu pedido'),
+      textBody('${data.lineas_texto}'),
+      textBody('${data.total_texto}'),
+      textCaption('Delivery: gratis, salvo zonas alejadas (se confirma por este chat).'),
+      {
+        type: 'If',
+        condition: '${data.error_mensaje} != \'\'',
+        then: [textCaption('${data.error_mensaje}')],
+      },
+      {
+        type: 'EmbeddedLink',
+        text: 'Seguir agregando',
+        'on-click-action': { name: 'data_exchange', payload: { accion: 'seguir_agregando', cart_json: '${data.cart_json}' } },
+      },
+      {
+        type: 'EmbeddedLink',
+        text: 'Quitar productos',
+        'on-click-action': { name: 'data_exchange', payload: { accion: 'quitar_productos', cart_json: '${data.cart_json}' } },
+      },
+      footer('Continuar', 'data_exchange', { accion: 'continuar', cart_json: '${data.cart_json}' }),
+    ],
+  },
+};
+
+// ---------- CARRITO_EDITAR ----------
+const carritoEditarScreen = {
+  id: 'CARRITO_EDITAR',
+  title: 'Quitar productos',
+  data: {
+    ...HIDDEN_FIELDS_SCHEMA,
+    list_items: LIST_ITEMS_SCHEMA,
+  },
+  layout: {
+    type: 'SingleColumnLayout',
+    children: [
+      { type: 'NavigationList', name: 'editar_list', label: 'Toca un producto para quitarlo', 'list-items': '${data.list_items}' },
+    ],
+  },
+};
+
+// ---------- ENTREGA ----------
+const entregaScreen = {
+  id: 'ENTREGA',
+  title: 'Entrega',
+  data: {
+    ...HIDDEN_FIELDS_SCHEMA,
+    total_texto: { type: 'string', __example__: 'Total productos: S/13' },
+    error_mensaje: { type: 'string', __example__: '' },
+  },
+  layout: {
+    type: 'SingleColumnLayout',
+    children: [
+      textHeading('Donde lo recibes?'),
+      {
+        type: 'If',
+        condition: '${data.error_mensaje} != \'\'',
+        then: [textCaption('${data.error_mensaje}')],
+      },
+      { type: 'TextInput', name: 'nombre', label: 'Nombre completo', required: true, 'input-type': 'text' },
+      {
+        type: 'RadioButtonsGroup',
+        name: 'tipo_entrega',
+        label: 'Tipo de entrega',
+        required: true,
+        'data-source': [
+          { id: 'delivery', title: 'Delivery' },
+          { id: 'recojo', title: 'Recojo en local' },
+        ],
+        'init-value': 'delivery',
+      },
+      {
+        type: 'If',
+        condition: "${form.tipo_entrega} == 'delivery'",
+        then: [{ type: 'TextInput', name: 'direccion', label: 'Direccion de delivery', 'input-type': 'text' }],
+      },
+      { type: 'TextArea', name: 'referencia', label: 'Referencia / indicaciones (opcional)' },
+      textBody('${data.total_texto}'),
+      footer('Continuar', 'data_exchange', {
+        accion: 'continuar',
+        cart_json: '${data.cart_json}',
+        nombre: '${form.nombre}',
+        tipo_entrega: '${form.tipo_entrega}',
+        direccion: '${form.direccion}',
+        referencia: '${form.referencia}',
+      }),
+    ],
+  },
+};
+
+// ---------- PAGO ----------
+const pagoScreen = {
+  id: 'PAGO',
+  title: 'Pago',
+  data: {
+    ...HIDDEN_FIELDS_SCHEMA,
+    entrega_json: { type: 'string', __example__: '{}' },
+    total_texto: { type: 'string', __example__: 'Total a pagar: S/13' },
+    error_mensaje: { type: 'string', __example__: '' },
+  },
+  layout: {
+    type: 'SingleColumnLayout',
+    children: [
+      textHeading('Como vas a pagar?'),
+      textBody('${data.total_texto}'),
+      {
+        type: 'If',
+        condition: '${data.error_mensaje} != \'\'',
+        then: [textCaption('${data.error_mensaje}')],
+      },
+      {
+        type: 'Dropdown',
+        name: 'metodo',
+        label: 'Metodo de pago',
+        required: true,
+        'data-source': [
+          { id: 'yape_plin', title: 'Yape / Plin' },
+          { id: 'efectivo', title: 'Efectivo' },
+          { id: 'tarjeta', title: 'Tarjeta' },
+        ],
+      },
+      {
+        type: 'If',
+        condition: "${form.metodo} == 'yape_plin'",
+        then: [
+          textCaption('TODO: falta la imagen del QR de Yape/Plin del negocio (pendiente de que la proporcionen).'),
+          {
+            type: 'PhotoPicker',
+            name: 'comprobante',
+            label: 'Comprobante de pago',
+            description: 'Adjunta una foto legible del pago.',
+            'photo-source': 'camera_gallery',
+            'min-uploaded-photos': 1,
+            'max-uploaded-photos': 1,
+          },
+        ],
+      },
+      {
+        type: 'If',
+        condition: "${form.metodo} == 'efectivo'",
+        then: [
+          textBody('Paga al recibir tu pedido.'),
+          { type: 'TextInput', name: 'billete', label: 'Con que billete pagas? (S/)', 'input-type': 'number' },
+        ],
+      },
+      {
+        type: 'If',
+        condition: "${form.metodo} == 'tarjeta'",
+        then: [
+          textBody('Pago contraentrega con POS.'),
+          textCaption('El repartidor llevara el POS. No se realizara ningun cobro ahora.'),
+        ],
+      },
+      footer('Continuar', 'data_exchange', {
+        accion: 'continuar',
+        cart_json: '${data.cart_json}',
+        entrega_json: '${data.entrega_json}',
+        metodo: '${form.metodo}',
+        comprobante: '${form.comprobante}',
+        billete: '${form.billete}',
+      }),
+    ],
+  },
+};
+
+// ---------- RESUMEN ----------
+const resumenScreen = {
+  id: 'RESUMEN',
+  title: 'Resumen',
+  terminal: true,
+  success: true,
+  data: {
+    resumen_texto: { type: 'string', __example__: 'Pedido: 1 x 1/8 de pollo' },
+    cart_json: { type: 'string', __example__: '[]' },
+    entrega_json: { type: 'string', __example__: '{}' },
+    pago_json: { type: 'string', __example__: '{}' },
+  },
+  layout: {
+    type: 'SingleColumnLayout',
+    children: [
+      textHeading('Todo listo para confirmar'),
+      textBody('${data.resumen_texto}'),
+      footer('Confirmar pedido', 'complete', {
+        cart_json: '${data.cart_json}',
+        entrega_json: '${data.entrega_json}',
+        pago_json: '${data.pago_json}',
+      }),
+    ],
+  },
+};
+
+const flow = {
+  version: '7.3',
+  data_api_version: '4.0',
+  // Solo rutas hacia adelante (DAG): Meta rechaza cualquier ciclo o ruta hacia
+  // atras en routing_model, aunque en tiempo real el servidor si vuelva a una
+  // pantalla anterior via data_exchange (ver docs/RUNBOOK.md).
+  routing_model: {
+    MENU: ['CATEGORIA', 'PRODUCTO', 'CARRITO'],
+    CATEGORIA: ['PRODUCTO', 'CARRITO'],
+    PRODUCTO: ['CARRITO'],
+    CARRITO: ['CARRITO_EDITAR', 'ENTREGA'],
+    CARRITO_EDITAR: [],
+    ENTREGA: ['PAGO'],
+    PAGO: ['RESUMEN'],
+    RESUMEN: [],
+  },
+  screens: [
+    menuScreen,
+    categoriaScreen,
+    productoScreen,
+    carritoScreen,
+    carritoEditarScreen,
+    entregaScreen,
+    pagoScreen,
+    resumenScreen,
+  ],
+};
+
+writeFileSync('flow/flow.json', JSON.stringify(flow, null, 2) + '\n');
+console.log('flow/flow.json generado');

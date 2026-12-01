@@ -2,28 +2,989 @@
   "version": "7.3",
   "data_api_version": "4.0",
   "routing_model": {
-    "MENU": []
+    "MENU": [
+      "CATEGORIA",
+      "PRODUCTO",
+      "CARRITO"
+    ],
+    "CATEGORIA": [
+      "PRODUCTO",
+      "CARRITO"
+    ],
+    "PRODUCTO": [
+      "CARRITO"
+    ],
+    "CARRITO": [
+      "CARRITO_EDITAR",
+      "ENTREGA"
+    ],
+    "CARRITO_EDITAR": [],
+    "ENTREGA": [
+      "PAGO"
+    ],
+    "PAGO": [
+      "RESUMEN"
+    ],
+    "RESUMEN": []
   },
   "screens": [
     {
       "id": "MENU",
       "title": "Las Nieves",
-      "terminal": true,
-      "success": true,
-      "data": {},
+      "data": {
+        "cart_json": {
+          "type": "string",
+          "__example__": "[]"
+        },
+        "list_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "main-content": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "metadata": {
+                    "type": "string"
+                  }
+                }
+              },
+              "on-click-action": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "octavo_pollo",
+              "name": "octavo_pollo",
+              "main-content": {
+                "title": "1/8 de pollo",
+                "metadata": "S/13"
+              },
+              "on-click-action": {
+                "name": "data_exchange",
+                "payload": {}
+              }
+            }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "NavigationList",
+            "name": "menu_list",
+            "label": "Las Nieves",
+            "description": "Que te provoca hoy?",
+            "list-items": "${data.list_items}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "CATEGORIA",
+      "title": "Categoria",
+      "data": {
+        "cart_json": {
+          "type": "string",
+          "__example__": "[]"
+        },
+        "categoria_id": {
+          "type": "string",
+          "__example__": "pollos"
+        },
+        "categoria_nombre": {
+          "type": "string",
+          "__example__": "Pollos"
+        },
+        "list_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "main-content": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "metadata": {
+                    "type": "string"
+                  }
+                }
+              },
+              "on-click-action": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "octavo_pollo",
+              "name": "octavo_pollo",
+              "main-content": {
+                "title": "1/8 de pollo",
+                "metadata": "S/13"
+              },
+              "on-click-action": {
+                "name": "data_exchange",
+                "payload": {}
+              }
+            }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "NavigationList",
+            "name": "categoria_list",
+            "label": "${data.categoria_nombre}",
+            "list-items": "${data.list_items}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "PRODUCTO",
+      "title": "Personaliza tu pedido",
+      "data": {
+        "cart_json": {
+          "type": "string",
+          "__example__": "[]"
+        },
+        "producto_id": {
+          "type": "string",
+          "__example__": "octavo_pollo"
+        },
+        "categoria_id": {
+          "type": "string",
+          "__example__": "pollos"
+        },
+        "nombre": {
+          "type": "string",
+          "__example__": "1/8 de pollo"
+        },
+        "descripcion": {
+          "type": "string",
+          "__example__": "Incluye papas, ensalada y cremas."
+        },
+        "precio_texto": {
+          "type": "string",
+          "__example__": "S/13"
+        },
+        "mostrar_presa": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "mostrar_cremas": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "mostrar_opciones": {
+          "type": "boolean",
+          "__example__": false
+        },
+        "opciones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "Inca Kola",
+              "title": "Inca Kola"
+            }
+          ]
+        },
+        "error_mensaje": {
+          "type": "string",
+          "__example__": ""
+        }
+      },
       "layout": {
         "type": "SingleColumnLayout",
         "children": [
           {
             "type": "TextHeading",
-            "text": "¡Hola! Pronto vas a poder armar tu pedido aquí."
+            "text": "${data.nombre}"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.descripcion}"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.precio_texto}"
+          },
+          {
+            "type": "If",
+            "condition": "${data.error_mensaje} != ''",
+            "then": [
+              {
+                "type": "TextCaption",
+                "text": "${data.error_mensaje}"
+              }
+            ]
+          },
+          {
+            "type": "Dropdown",
+            "name": "cantidad",
+            "label": "Cantidad",
+            "required": true,
+            "data-source": [
+              {
+                "id": "1",
+                "title": "1"
+              },
+              {
+                "id": "2",
+                "title": "2"
+              },
+              {
+                "id": "3",
+                "title": "3"
+              },
+              {
+                "id": "4",
+                "title": "4"
+              },
+              {
+                "id": "5",
+                "title": "5"
+              },
+              {
+                "id": "6",
+                "title": "6"
+              },
+              {
+                "id": "7",
+                "title": "7"
+              },
+              {
+                "id": "8",
+                "title": "8"
+              },
+              {
+                "id": "9",
+                "title": "9"
+              },
+              {
+                "id": "10",
+                "title": "10"
+              }
+            ],
+            "init-value": "1"
+          },
+          {
+            "type": "If",
+            "condition": "${data.mostrar_opciones} == true",
+            "then": [
+              {
+                "type": "Dropdown",
+                "name": "opcion",
+                "label": "Opcion",
+                "data-source": "${data.opciones}"
+              }
+            ]
+          },
+          {
+            "type": "If",
+            "condition": "${data.mostrar_presa} == true",
+            "then": [
+              {
+                "type": "RadioButtonsGroup",
+                "name": "presa",
+                "label": "Presa",
+                "required": true,
+                "data-source": [
+                  {
+                    "id": "pierna",
+                    "title": "Pierna"
+                  },
+                  {
+                    "id": "pecho",
+                    "title": "Pecho"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "If",
+            "condition": "${data.mostrar_cremas} == true",
+            "then": [
+              {
+                "type": "TextBody",
+                "text": "Cremas (se validan al agregar al pedido)"
+              },
+              {
+                "type": "Dropdown",
+                "name": "crema_mayonesa",
+                "label": "Mayonesa",
+                "data-source": [
+                  {
+                    "id": "0",
+                    "title": "0"
+                  },
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  }
+                ],
+                "init-value": "0"
+              },
+              {
+                "type": "Dropdown",
+                "name": "crema_ketchup",
+                "label": "Ketchup",
+                "data-source": [
+                  {
+                    "id": "0",
+                    "title": "0"
+                  },
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  }
+                ],
+                "init-value": "0"
+              },
+              {
+                "type": "Dropdown",
+                "name": "crema_aji",
+                "label": "Aji",
+                "data-source": [
+                  {
+                    "id": "0",
+                    "title": "0"
+                  },
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  }
+                ],
+                "init-value": "0"
+              },
+              {
+                "type": "Dropdown",
+                "name": "crema_mostaza",
+                "label": "Mostaza",
+                "data-source": [
+                  {
+                    "id": "0",
+                    "title": "0"
+                  },
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  }
+                ],
+                "init-value": "0"
+              },
+              {
+                "type": "Dropdown",
+                "name": "crema_vinagreta",
+                "label": "Vinagreta",
+                "data-source": [
+                  {
+                    "id": "0",
+                    "title": "0"
+                  },
+                  {
+                    "id": "1",
+                    "title": "1"
+                  },
+                  {
+                    "id": "2",
+                    "title": "2"
+                  },
+                  {
+                    "id": "3",
+                    "title": "3"
+                  },
+                  {
+                    "id": "4",
+                    "title": "4"
+                  },
+                  {
+                    "id": "5",
+                    "title": "5"
+                  }
+                ],
+                "init-value": "0"
+              }
+            ]
           },
           {
             "type": "Footer",
-            "label": "Cerrar",
+            "label": "Agregar al pedido",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "accion": "agregar",
+                "producto_id": "${data.producto_id}",
+                "categoria_id": "${data.categoria_id}",
+                "cart_json": "${data.cart_json}",
+                "cantidad": "${form.cantidad}",
+                "opcion": "${form.opcion}",
+                "presa": "${form.presa}",
+                "crema_mayonesa": "${form.crema_mayonesa}",
+                "crema_ketchup": "${form.crema_ketchup}",
+                "crema_aji": "${form.crema_aji}",
+                "crema_mostaza": "${form.crema_mostaza}",
+                "crema_vinagreta": "${form.crema_vinagreta}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "CARRITO",
+      "title": "Tu carrito",
+      "data": {
+        "cart_json": {
+          "type": "string",
+          "__example__": "[]"
+        },
+        "lineas_texto": {
+          "type": "string",
+          "__example__": "1 x 1/8 de pollo - S/13"
+        },
+        "total_texto": {
+          "type": "string",
+          "__example__": "Total: S/13"
+        },
+        "error_mensaje": {
+          "type": "string",
+          "__example__": ""
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Tu pedido"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.lineas_texto}"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.total_texto}"
+          },
+          {
+            "type": "TextCaption",
+            "text": "Delivery: gratis, salvo zonas alejadas (se confirma por este chat)."
+          },
+          {
+            "type": "If",
+            "condition": "${data.error_mensaje} != ''",
+            "then": [
+              {
+                "type": "TextCaption",
+                "text": "${data.error_mensaje}"
+              }
+            ]
+          },
+          {
+            "type": "EmbeddedLink",
+            "text": "Seguir agregando",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "accion": "seguir_agregando",
+                "cart_json": "${data.cart_json}"
+              }
+            }
+          },
+          {
+            "type": "EmbeddedLink",
+            "text": "Quitar productos",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "accion": "quitar_productos",
+                "cart_json": "${data.cart_json}"
+              }
+            }
+          },
+          {
+            "type": "Footer",
+            "label": "Continuar",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "accion": "continuar",
+                "cart_json": "${data.cart_json}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "CARRITO_EDITAR",
+      "title": "Quitar productos",
+      "data": {
+        "cart_json": {
+          "type": "string",
+          "__example__": "[]"
+        },
+        "list_items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "main-content": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "metadata": {
+                    "type": "string"
+                  }
+                }
+              },
+              "on-click-action": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "properties": {}
+                  }
+                }
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "octavo_pollo",
+              "name": "octavo_pollo",
+              "main-content": {
+                "title": "1/8 de pollo",
+                "metadata": "S/13"
+              },
+              "on-click-action": {
+                "name": "data_exchange",
+                "payload": {}
+              }
+            }
+          ]
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "NavigationList",
+            "name": "editar_list",
+            "label": "Toca un producto para quitarlo",
+            "list-items": "${data.list_items}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENTREGA",
+      "title": "Entrega",
+      "data": {
+        "cart_json": {
+          "type": "string",
+          "__example__": "[]"
+        },
+        "total_texto": {
+          "type": "string",
+          "__example__": "Total productos: S/13"
+        },
+        "error_mensaje": {
+          "type": "string",
+          "__example__": ""
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Donde lo recibes?"
+          },
+          {
+            "type": "If",
+            "condition": "${data.error_mensaje} != ''",
+            "then": [
+              {
+                "type": "TextCaption",
+                "text": "${data.error_mensaje}"
+              }
+            ]
+          },
+          {
+            "type": "TextInput",
+            "name": "nombre",
+            "label": "Nombre completo",
+            "required": true,
+            "input-type": "text"
+          },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "tipo_entrega",
+            "label": "Tipo de entrega",
+            "required": true,
+            "data-source": [
+              {
+                "id": "delivery",
+                "title": "Delivery"
+              },
+              {
+                "id": "recojo",
+                "title": "Recojo en local"
+              }
+            ],
+            "init-value": "delivery"
+          },
+          {
+            "type": "If",
+            "condition": "${form.tipo_entrega} == 'delivery'",
+            "then": [
+              {
+                "type": "TextInput",
+                "name": "direccion",
+                "label": "Direccion de delivery",
+                "input-type": "text"
+              }
+            ]
+          },
+          {
+            "type": "TextArea",
+            "name": "referencia",
+            "label": "Referencia / indicaciones (opcional)"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.total_texto}"
+          },
+          {
+            "type": "Footer",
+            "label": "Continuar",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "accion": "continuar",
+                "cart_json": "${data.cart_json}",
+                "nombre": "${form.nombre}",
+                "tipo_entrega": "${form.tipo_entrega}",
+                "direccion": "${form.direccion}",
+                "referencia": "${form.referencia}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "PAGO",
+      "title": "Pago",
+      "data": {
+        "cart_json": {
+          "type": "string",
+          "__example__": "[]"
+        },
+        "entrega_json": {
+          "type": "string",
+          "__example__": "{}"
+        },
+        "total_texto": {
+          "type": "string",
+          "__example__": "Total a pagar: S/13"
+        },
+        "error_mensaje": {
+          "type": "string",
+          "__example__": ""
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Como vas a pagar?"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.total_texto}"
+          },
+          {
+            "type": "If",
+            "condition": "${data.error_mensaje} != ''",
+            "then": [
+              {
+                "type": "TextCaption",
+                "text": "${data.error_mensaje}"
+              }
+            ]
+          },
+          {
+            "type": "Dropdown",
+            "name": "metodo",
+            "label": "Metodo de pago",
+            "required": true,
+            "data-source": [
+              {
+                "id": "yape_plin",
+                "title": "Yape / Plin"
+              },
+              {
+                "id": "efectivo",
+                "title": "Efectivo"
+              },
+              {
+                "id": "tarjeta",
+                "title": "Tarjeta"
+              }
+            ]
+          },
+          {
+            "type": "If",
+            "condition": "${form.metodo} == 'yape_plin'",
+            "then": [
+              {
+                "type": "TextCaption",
+                "text": "TODO: falta la imagen del QR de Yape/Plin del negocio (pendiente de que la proporcionen)."
+              },
+              {
+                "type": "PhotoPicker",
+                "name": "comprobante",
+                "label": "Comprobante de pago",
+                "description": "Adjunta una foto legible del pago.",
+                "photo-source": "camera_gallery",
+                "min-uploaded-photos": 1,
+                "max-uploaded-photos": 1
+              }
+            ]
+          },
+          {
+            "type": "If",
+            "condition": "${form.metodo} == 'efectivo'",
+            "then": [
+              {
+                "type": "TextBody",
+                "text": "Paga al recibir tu pedido."
+              },
+              {
+                "type": "TextInput",
+                "name": "billete",
+                "label": "Con que billete pagas? (S/)",
+                "input-type": "number"
+              }
+            ]
+          },
+          {
+            "type": "If",
+            "condition": "${form.metodo} == 'tarjeta'",
+            "then": [
+              {
+                "type": "TextBody",
+                "text": "Pago contraentrega con POS."
+              },
+              {
+                "type": "TextCaption",
+                "text": "El repartidor llevara el POS. No se realizara ningun cobro ahora."
+              }
+            ]
+          },
+          {
+            "type": "Footer",
+            "label": "Continuar",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "accion": "continuar",
+                "cart_json": "${data.cart_json}",
+                "entrega_json": "${data.entrega_json}",
+                "metodo": "${form.metodo}",
+                "comprobante": "${form.comprobante}",
+                "billete": "${form.billete}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "RESUMEN",
+      "title": "Resumen",
+      "terminal": true,
+      "success": true,
+      "data": {
+        "resumen_texto": {
+          "type": "string",
+          "__example__": "Pedido: 1 x 1/8 de pollo"
+        },
+        "cart_json": {
+          "type": "string",
+          "__example__": "[]"
+        },
+        "entrega_json": {
+          "type": "string",
+          "__example__": "{}"
+        },
+        "pago_json": {
+          "type": "string",
+          "__example__": "{}"
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Todo listo para confirmar"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.resumen_texto}"
+          },
+          {
+            "type": "Footer",
+            "label": "Confirmar pedido",
             "on-click-action": {
               "name": "complete",
-              "payload": {}
+              "payload": {
+                "cart_json": "${data.cart_json}",
+                "entrega_json": "${data.entrega_json}",
+                "pago_json": "${data.pago_json}"
+              }
             }
           }
         ]

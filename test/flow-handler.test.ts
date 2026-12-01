@@ -3,12 +3,134 @@ import { handleFlowAction } from '../src/flow-handler.js';
 
 describe('handleFlowAction', () => {
   it('responde al ping de salud', () => {
-    const result = handleFlowAction({ version: '3.0', action: 'ping' });
-    expect(result).toEqual({ data: { status: 'active' } });
+    expect(handleFlowAction({ version: '3.0', action: 'ping' })).toEqual({ data: { status: 'active' } });
   });
 
-  it('responde con la pantalla MENU al abrir el flow (INIT)', () => {
-    const result = handleFlowAction({ version: '3.0', action: 'INIT', flow_token: 'abc' });
-    expect(result).toEqual({ screen: 'MENU', data: {} });
+  it('INIT muestra el MENU con la promo y las categorias', () => {
+    const result = handleFlowAction({ version: '3.0', action: 'INIT' }) as { screen: string; data: Record<string, unknown> };
+    expect(result.screen).toBe('MENU');
+    const items = result.data.list_items as Array<{ id: string }>;
+    expect(items.map((i) => i.id)).toContain('promo_entero_gaseosa');
+    expect(items.map((i) => i.id)).toContain('pollos');
+  });
+
+  it('recorre el flujo completo: menu -> categoria -> producto -> carrito -> entrega -> pago -> resumen', () => {
+    // MENU -> CATEGORIA (pollos)
+    let res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'MENU',
+      data: { selected: 'categoria:pollos', cart_json: '[]' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('CATEGORIA');
+
+    // CATEGORIA -> PRODUCTO (1/4 de pollo, requiere presa)
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'CATEGORIA',
+      data: { selected: 'producto:cuarto_pollo', categoria_id: 'pollos', cart_json: '[]' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('PRODUCTO');
+    expect(res.data.mostrar_presa).toBe(true);
+
+    // PRODUCTO sin presa -> error, se queda en PRODUCTO
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'PRODUCTO',
+      data: { producto_id: 'cuarto_pollo', categoria_id: 'pollos', cart_json: '[]', cantidad: '1' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('PRODUCTO');
+    expect(res.data.error_mensaje).toMatch(/presa/i);
+
+    // PRODUCTO con presa -> se agrega, muestra el CARRITO directamente
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'PRODUCTO',
+      data: { producto_id: 'cuarto_pollo', categoria_id: 'pollos', cart_json: '[]', cantidad: '1', presa: 'pierna' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('CARRITO');
+    const cartJson = res.data.cart_json as string;
+    expect(JSON.parse(cartJson)).toHaveLength(1);
+    expect(res.data.total_texto).toBe('Total: S/21');
+
+    // CARRITO -> continuar -> ENTREGA
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'CARRITO',
+      data: { accion: 'continuar', cart_json: cartJson },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('ENTREGA');
+
+    // ENTREGA -> continuar (recojo, sin promo) -> PAGO
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'ENTREGA',
+      data: { cart_json: cartJson, nombre: 'Maria Perez', tipo_entrega: 'recojo', referencia: '' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('PAGO');
+    const entregaJson = res.data.entrega_json as string;
+
+    // PAGO efectivo con monto insuficiente -> error
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'PAGO',
+      data: { cart_json: cartJson, entrega_json: entregaJson, metodo: 'efectivo', billete: '10' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('PAGO');
+    expect(res.data.error_mensaje).toMatch(/igual o mayor/);
+
+    // PAGO efectivo con monto suficiente -> RESUMEN
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'PAGO',
+      data: { cart_json: cartJson, entrega_json: entregaJson, metodo: 'efectivo', billete: '50' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('RESUMEN');
+    expect(res.data.resumen_texto).toContain('Maria Perez');
+    expect(res.data.resumen_texto).toContain('Recojo en local');
+  });
+
+  it('rechaza la promo si se elige recojo', () => {
+    const cartJson = JSON.stringify([{ productoId: 'promo_entero_gaseosa', cantidad: 1 }]);
+    const res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'ENTREGA',
+      data: { cart_json: cartJson, nombre: 'Maria', tipo_entrega: 'recojo' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('ENTREGA');
+    expect(res.data.error_mensaje).toMatch(/solo para delivery/);
+  });
+
+  it('quitar productos: muestra la lista y elimina el indice elegido', () => {
+    const cartJson = JSON.stringify([
+      { productoId: 'octavo_pollo', cantidad: 1 },
+      { productoId: 'gaseosa_1l', cantidad: 1, opcion: 'Inca Kola' },
+    ]);
+
+    let res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'CARRITO',
+      data: { accion: 'quitar_productos', cart_json: cartJson },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('CARRITO_EDITAR');
+    expect((res.data.list_items as unknown[]).length).toBe(2);
+
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'CARRITO_EDITAR',
+      data: { quitar_indice: '0', cart_json: cartJson },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('CARRITO');
+    expect(JSON.parse(res.data.cart_json as string)).toHaveLength(1);
   });
 });

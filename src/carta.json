@@ -1,0 +1,140 @@
+{
+  "cremas": ["mayonesa", "ketchup", "aji", "mostaza", "vinagreta"],
+  "promos": [
+    {
+      "id": "promo_entero_gaseosa",
+      "nombre": "Pollo entero + Gaseosa 1.5L",
+      "precio": 77,
+      "descripcion": "Solo delivery. Incluye papas, ensalada y cremas.",
+      "solo_delivery": true,
+      "lleva_cremas": true,
+      "cremas_incluidas": 10,
+      "requiere_presa": false,
+      "_todo": "Marca de la gaseosa 1.5L por confirmar con el dueno."
+    }
+  ],
+  "categorias": [
+    {
+      "id": "pollos",
+      "nombre": "Pollos",
+      "productos": [
+        {
+          "id": "pollo_entero",
+          "nombre": "1 pollo",
+          "precio": 71,
+          "descripcion": "Incluye papas, ensalada y cremas.",
+          "lleva_cremas": true,
+          "cremas_incluidas": 10,
+          "requiere_presa": false
+        },
+        {
+          "id": "medio_pollo",
+          "nombre": "1/2 pollo",
+          "precio": 41,
+          "descripcion": "Incluye papas, ensalada y cremas.",
+          "lleva_cremas": true,
+          "cremas_incluidas": 10,
+          "requiere_presa": false
+        },
+        {
+          "id": "cuarto_pollo",
+          "nombre": "1/4 de pollo",
+          "precio": 21,
+          "descripcion": "Incluye papas, ensalada y cremas. Elige pierna o pecho.",
+          "lleva_cremas": true,
+          "cremas_incluidas": 5,
+          "requiere_presa": true
+        },
+        {
+          "id": "octavo_pollo",
+          "nombre": "1/8 de pollo",
+          "precio": 13,
+          "descripcion": "Incluye papas, ensalada y cremas.",
+          "lleva_cremas": true,
+          "cremas_incluidas": 5,
+          "requiere_presa": false
+        },
+        {
+          "id": "pollo_sin_papa",
+          "nombre": "Pollo sin papa",
+          "precio": 50,
+          "descripcion": "Solo se vende entero. Va solo, sin ensalada ni cremas.",
+          "lleva_cremas": false,
+          "cremas_incluidas": null,
+          "requiere_presa": false
+        }
+      ]
+    },
+    {
+      "id": "salchis",
+      "nombre": "Salchis",
+      "productos": [
+        {
+          "id": "salchipapa",
+          "nombre": "Salchipapa",
+          "precio": 10,
+          "descripcion": "Trae cremas y un poco de ensalada encima.",
+          "lleva_cremas": true,
+          "cremas_incluidas": null,
+          "_todo": "Cantidad de cremas incluidas aun no confirmada por el dueno.",
+          "requiere_presa": false
+        },
+        {
+          "id": "salchihigado",
+          "nombre": "Salchihigado",
+          "precio": 10,
+          "descripcion": "Trae cremas y un poco de ensalada encima.",
+          "lleva_cremas": true,
+          "cremas_incluidas": null,
+          "_todo": "Cantidad de cremas incluidas aun no confirmada por el dueno.",
+          "requiere_presa": false
+        },
+        {
+          "id": "salchinuggets",
+          "nombre": "Salchinuggets",
+          "precio": 12,
+          "descripcion": "",
+          "lleva_cremas": false,
+          "cremas_incluidas": null,
+          "requiere_presa": false
+        },
+        {
+          "id": "aguadito",
+          "nombre": "Aguadito",
+          "precio": 8,
+          "descripcion": "Sin cremas.",
+          "lleva_cremas": false,
+          "cremas_incluidas": null,
+          "requiere_presa": false
+        }
+      ]
+    },
+    {
+      "id": "bebidas",
+      "nombre": "Bebidas",
+      "productos": [
+        { "id": "gaseosa_3l", "nombre": "Gaseosa 3L", "precio": 14, "descripcion": "Inca Kola o Coca-Cola.", "opciones": ["Inca Kola", "Coca-Cola"] },
+        { "id": "gaseosa_2l", "nombre": "Gaseosa 2L", "precio": 12, "descripcion": "Inca Kola o Coca-Cola.", "opciones": ["Inca Kola", "Coca-Cola"] },
+        { "id": "gaseosa_1l", "nombre": "Gaseosa 1L", "precio": 10, "descripcion": "Inca Kola o Coca-Cola.", "opciones": ["Inca Kola", "Coca-Cola"] },
+        { "id": "chicha_1l", "nombre": "Chicha morada 1L", "precio": 10, "descripcion": "" },
+        { "id": "frugos_1l", "nombre": "Frugos 1L", "precio": 7, "descripcion": "" },
+        { "id": "agua_2_5l", "nombre": "Agua 2.5L", "precio": 5, "descripcion": "" },
+        { "id": "chicha_medio_l", "nombre": "Chicha morada 1/2L", "precio": 5, "descripcion": "" },
+        { "id": "gaseosa_medio_l_grande", "nombre": "Gaseosa 1/2L", "precio": 4, "descripcion": "Inca Kola o Coca-Cola.", "opciones": ["Inca Kola", "Coca-Cola"] },
+        { "id": "agua_1l", "nombre": "Agua 1L", "precio": 3.5, "descripcion": "" },
+        { "id": "gaseosa_medio_l_fanta", "nombre": "Gaseosa 1/2L Fanta", "precio": 3, "descripcion": "Roja o naranja.", "opciones": ["Fanta roja", "Fanta naranja"] },
+        { "id": "agua_personal", "nombre": "Agua mineral personal", "precio": 2, "descripcion": "" }
+      ]
+    },
+    {
+      "id": "acompanamientos",
+      "nombre": "Acompanamientos",
+      "productos": [
+        { "id": "porcion_papa", "nombre": "Porcion de papa", "precio": 20, "descripcion": "" },
+        { "id": "media_porcion_papa", "nombre": "Media porcion de papa", "precio": 11, "descripcion": "" },
+        { "id": "porcion_ensalada", "nombre": "Porcion de ensalada", "precio": 3, "descripcion": "" },
+        { "id": "crema_adicional", "nombre": "Crema adicional", "precio": 1, "descripcion": "Por cada crema extra." }
+      ]
+    }
+  ]
+}
