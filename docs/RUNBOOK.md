@@ -279,5 +279,27 @@ sobre la estructura alrededor, no sobre el precio.
 
 ---
 
+## 5. Apariencia visual: que si y que no se puede
+
+- **`routing_model` solo valida la FORMA del grafo al subir el archivo** (sin ciclos,
+  una sola pantalla de entrada sin aristas entrantes) — **no restringe a que pantalla
+  responde el servidor en tiempo real**. "Seguir agregando" vuelve a MENU sin que esa
+  ruta este declarada ahi, y funciona perfecto. No rediseñes el flujo asumiendo una
+  restriccion en tiempo real sin probarla primero.
+- Cero personalizacion de color/fuente/fondo en ningun componente — confirmado
+  revisando el changelog completo hasta la version 7.3 (la mas reciente). Lo unico
+  real:
+  - **Emojis** directo en cualquier texto (titulo, label, metadata) — gratis, sin
+    componente especial.
+  - **Color por opcion** (hex de 6 digitos) en `RadioButtonsGroup`/`Dropdown`/
+    `CheckboxGroup` (desde Flow JSON 5.0, agosto 2024).
+  - **`ChipsSelector` NO tiene color ni imagen por opcion** (verificado en la
+    referencia oficial) — no sirve para el look de "pildoras de colores"; eso se logra
+    con `RadioButtonsGroup` + color + emoji.
+  - Fotos reales de producto via el componente `Image` (base64) — sigue pendiente de
+    que el dueño las proporcione.
+
+---
+
 *Este documento se actualiza con cada etapa nueva (E3 en adelante) a medida que
 aparezcan baches nuevos.*
