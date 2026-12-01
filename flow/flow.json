@@ -31,6 +31,7 @@
     {
       "id": "MENU",
       "title": "Las Nieves",
+      "refresh_on_back": true,
       "data": {
         "cart_json": {
           "type": "string",
@@ -103,6 +104,7 @@
     {
       "id": "CATEGORIA",
       "title": "Categoria",
+      "refresh_on_back": true,
       "data": {
         "cart_json": {
           "type": "string",
@@ -367,34 +369,10 @@
                 "text": "${data.cremas_max_texto}"
               },
               {
-                "type": "TextInput",
-                "name": "crema_mayonesa",
-                "label": "Mayonesa",
-                "input-type": "number"
-              },
-              {
-                "type": "TextInput",
-                "name": "crema_ketchup",
-                "label": "Ketchup",
-                "input-type": "number"
-              },
-              {
-                "type": "TextInput",
-                "name": "crema_aji",
-                "label": "Aji",
-                "input-type": "number"
-              },
-              {
-                "type": "TextInput",
-                "name": "crema_mostaza",
-                "label": "Mostaza",
-                "input-type": "number"
-              },
-              {
-                "type": "TextInput",
-                "name": "crema_vinagreta",
-                "label": "Vinagreta",
-                "input-type": "number"
+                "type": "TextArea",
+                "name": "cremas",
+                "label": "🧂 Cremas",
+                "max-length": 200
               }
             ]
           },
@@ -411,11 +389,7 @@
                 "cantidad": "${form.cantidad}",
                 "opcion": "${form.opcion}",
                 "presa": "${form.presa}",
-                "crema_mayonesa": "${form.crema_mayonesa}",
-                "crema_ketchup": "${form.crema_ketchup}",
-                "crema_aji": "${form.crema_aji}",
-                "crema_mostaza": "${form.crema_mostaza}",
-                "crema_vinagreta": "${form.crema_vinagreta}"
+                "cremas": "${form.cremas}"
               }
             }
           }
@@ -425,6 +399,7 @@
     {
       "id": "CARRITO",
       "title": "Tu carrito",
+      "refresh_on_back": true,
       "data": {
         "cart_json": {
           "type": "string",
@@ -582,6 +557,7 @@
     {
       "id": "ENTREGA",
       "title": "Entrega",
+      "refresh_on_back": true,
       "data": {
         "cart_json": {
           "type": "string",
@@ -682,6 +658,7 @@
     {
       "id": "PAGO",
       "title": "Pago",
+      "refresh_on_back": true,
       "data": {
         "cart_json": {
           "type": "string",

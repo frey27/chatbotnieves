@@ -2,7 +2,6 @@
 // bloques de texto/JSON que se repiten entre pantallas (ver docs/RUNBOOK.md).
 import { writeFileSync, readFileSync } from 'node:fs';
 
-const carta = JSON.parse(readFileSync('src/carta.json', 'utf8'));
 const QR_PLACEHOLDER_B64 = readFileSync('flow/qr_placeholder.b64.txt', 'utf8').trim();
 
 const HIDDEN_FIELDS_SCHEMA = {
@@ -59,6 +58,7 @@ function textCaption(text, extra = {}) {
 const menuScreen = {
   id: 'MENU',
   title: 'Las Nieves',
+  refresh_on_back: true,
   data: {
     ...HIDDEN_FIELDS_SCHEMA,
     list_items: LIST_ITEMS_SCHEMA,
@@ -81,6 +81,7 @@ const menuScreen = {
 const categoriaScreen = {
   id: 'CATEGORIA',
   title: 'Categoria',
+  refresh_on_back: true,
   data: {
     ...HIDDEN_FIELDS_SCHEMA,
     categoria_id: { type: 'string', __example__: 'pollos' },
@@ -168,12 +169,7 @@ const productoScreen = {
         condition: '${data.mostrar_cremas} == true',
         then: [
           textBody('${data.cremas_max_texto}'),
-          ...carta.cremas.map((crema) => ({
-            type: 'TextInput',
-            name: `crema_${crema}`,
-            label: crema.charAt(0).toUpperCase() + crema.slice(1),
-            'input-type': 'number',
-          })),
+          { type: 'TextArea', name: 'cremas', label: '🧂 Cremas', 'max-length': 200 },
         ],
       },
       footer('➕ Agregar al pedido', 'data_exchange', {
@@ -184,7 +180,7 @@ const productoScreen = {
         cantidad: '${form.cantidad}',
         opcion: '${form.opcion}',
         presa: '${form.presa}',
-        ...Object.fromEntries(carta.cremas.map((c) => [`crema_${c}`, `\${form.crema_${c}}`])),
+        cremas: '${form.cremas}',
       }),
     ],
   },
@@ -194,6 +190,7 @@ const productoScreen = {
 const carritoScreen = {
   id: 'CARRITO',
   title: 'Tu carrito',
+  refresh_on_back: true,
   data: {
     ...HIDDEN_FIELDS_SCHEMA,
     lineas_texto: { type: 'string', __example__: '1 x 1/8 de pollo - S/13' },
@@ -247,6 +244,7 @@ const carritoEditarScreen = {
 const entregaScreen = {
   id: 'ENTREGA',
   title: 'Entrega',
+  refresh_on_back: true,
   data: {
     ...HIDDEN_FIELDS_SCHEMA,
     total_texto: { type: 'string', __example__: 'Total productos: S/13' },
@@ -296,6 +294,7 @@ const entregaScreen = {
 const pagoScreen = {
   id: 'PAGO',
   title: 'Pago',
+  refresh_on_back: true,
   data: {
     ...HIDDEN_FIELDS_SCHEMA,
     entrega_json: { type: 'string', __example__: '{}' },

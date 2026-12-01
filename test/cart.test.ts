@@ -22,8 +22,8 @@ describe('parseCart', () => {
     expect(parseCart(serializeCart(items))).toEqual(items);
   });
 
-  it('descarta un item con una cantidad de crema absurda (fuera del esquema)', () => {
-    const cartJson = JSON.stringify([{ productoId: 'octavo_pollo', cantidad: 1, cremas: { mayonesa: 999 } }]);
+  it('descarta un item con una nota de cremas demasiado larga (fuera del esquema)', () => {
+    const cartJson = JSON.stringify([{ productoId: 'octavo_pollo', cantidad: 1, cremasNota: 'x'.repeat(500) }]);
     expect(parseCart(cartJson)).toEqual([]);
   });
 });
@@ -39,21 +39,8 @@ describe('validarNuevoItem', () => {
     expect(error).toBeNull();
   });
 
-  it('rechaza mas cremas que el limite del producto', () => {
-    const error = validarNuevoItem({
-      productoId: 'octavo_pollo', // cremas_incluidas: 5
-      cantidad: 1,
-      cremas: { mayonesa: 3, ketchup: 3 },
-    });
-    expect(error).toMatch(/5 cremas/);
-  });
-
-  it('acepta cremas dentro del limite (3 aji + 2 mayonesa = 5)', () => {
-    const error = validarNuevoItem({
-      productoId: 'octavo_pollo',
-      cantidad: 1,
-      cremas: { aji: 3, mayonesa: 2 },
-    });
+  it('acepta cualquier nota de cremas en texto libre', () => {
+    const error = validarNuevoItem({ productoId: 'octavo_pollo', cantidad: 1, cremasNota: 'solo mayonesa, nada mas' });
     expect(error).toBeNull();
   });
 
@@ -61,14 +48,9 @@ describe('validarNuevoItem', () => {
     expect(validarNuevoItem({ productoId: 'no-existe', cantidad: 1 })).toMatch(/no encontrado/i);
   });
 
-  it('rechaza cremas en un producto que no las admite', () => {
-    const error = validarNuevoItem({ productoId: 'salchinuggets', cantidad: 1, cremas: { mayonesa: 1 } });
+  it('rechaza una nota de cremas en un producto que no las admite', () => {
+    const error = validarNuevoItem({ productoId: 'salchinuggets', cantidad: 1, cremasNota: 'mayonesa' });
     expect(error).toMatch(/no admite cremas/);
-  });
-
-  it('aplica un tope por defecto cuando cremas_incluidas aun no esta confirmado (salchipapa)', () => {
-    const error = validarNuevoItem({ productoId: 'salchipapa', cantidad: 1, cremas: { mayonesa: 20 } });
-    expect(error).toMatch(/puedes elegir hasta/i);
   });
 
   it('rechaza una opcion que no pertenece al producto', () => {
@@ -78,8 +60,8 @@ describe('validarNuevoItem', () => {
 });
 
 describe('calcularCarrito revalida la estructura (no solo el precio)', () => {
-  it('descarta una linea con cremas manipuladas a mano que exceden el limite', () => {
-    const cartJson = JSON.stringify([{ productoId: 'octavo_pollo', cantidad: 1, cremas: { mayonesa: 10 } }]);
+  it('descarta una linea con una nota de cremas en un producto que no las admite', () => {
+    const cartJson = JSON.stringify([{ productoId: 'salchinuggets', cantidad: 1, cremasNota: 'mayonesa' }]);
     const { lines, total } = calcularCarrito(parseCart(cartJson));
     expect(lines).toHaveLength(0);
     expect(total).toBe(0);
@@ -117,10 +99,10 @@ describe('carritoIncluyePromoSoloDelivery', () => {
 });
 
 describe('describirLinea', () => {
-  it('arma la descripcion con presa y cremas elegidas', () => {
+  it('arma la descripcion con presa y la nota de cremas', () => {
     const { lines } = calcularCarrito([
-      { productoId: 'cuarto_pollo', cantidad: 1, presa: 'pierna', cremas: { mayonesa: 2, ketchup: 1, aji: 0 } },
+      { productoId: 'cuarto_pollo', cantidad: 1, presa: 'pierna', cremasNota: 'solo mayonesa' },
     ]);
-    expect(describirLinea(lines[0]!)).toBe('Pierna · mayonesa x2, ketchup x1');
+    expect(describirLinea(lines[0]!)).toBe('Pierna · solo mayonesa');
   });
 });

@@ -44,23 +44,23 @@ describe('handleFlowAction', () => {
     expect(res.screen).toBe('PRODUCTO');
     expect(res.data.error_mensaje).toMatch(/presa/i);
 
-    // PRODUCTO con presa -> se agrega, vuelve a la categoria (sigue comprando)
+    // PRODUCTO con presa -> se agrega, vuelve al MENU principal (sigue comprando)
     res = handleFlowAction({
       version: '3.0',
       action: 'data_exchange',
       screen: 'PRODUCTO',
       data: { producto_id: 'cuarto_pollo', categoria_id: 'pollos', cart_json: '[]', cantidad: '1', presa: 'pierna' },
     }) as { screen: string; data: Record<string, unknown> };
-    expect(res.screen).toBe('CATEGORIA');
+    expect(res.screen).toBe('MENU');
     const cartJson = res.data.cart_json as string;
     expect(JSON.parse(cartJson)).toHaveLength(1);
 
-    // CATEGORIA -> ver carrito -> CARRITO
+    // MENU -> ver carrito -> CARRITO
     res = handleFlowAction({
       version: '3.0',
       action: 'data_exchange',
-      screen: 'CATEGORIA',
-      data: { selected: 'ver_carrito', categoria_id: 'pollos', cart_json: cartJson },
+      screen: 'MENU',
+      data: { selected: 'ver_carrito', cart_json: cartJson },
     }) as { screen: string; data: Record<string, unknown> };
     expect(res.screen).toBe('CARRITO');
     expect(res.data.total_texto).toBe('Total: S/21');
@@ -116,6 +116,19 @@ describe('handleFlowAction', () => {
     }) as { screen: string; data: Record<string, unknown> };
     expect(res.screen).toBe('ENTREGA');
     expect(res.data.error_mensaje).toMatch(/solo para delivery/);
+  });
+
+  it('BACK reconstruye la pantalla de la que se vuelve, no siempre el MENU', () => {
+    const cartJson = JSON.stringify([{ productoId: 'octavo_pollo', cantidad: 2 }]);
+
+    const res = handleFlowAction({
+      version: '3.0',
+      action: 'BACK',
+      screen: 'CARRITO',
+      data: { cart_json: cartJson },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('CARRITO');
+    expect(res.data.total_texto).toBe('Total: S/26');
   });
 
   it('quitar productos: muestra la lista y elimina el indice elegido', () => {

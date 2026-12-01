@@ -162,8 +162,7 @@ function construirProducto(
       precio_texto: `S/${producto.precio}`,
       mostrar_presa: producto.requiere_presa === true,
       mostrar_cremas: producto.lleva_cremas === true,
-      cremas_max_texto:
-        typeof producto.cremas_incluidas === 'number' ? `Elige hasta ${producto.cremas_incluidas} cremas en total.` : '',
+      cremas_max_texto: 'Escribe que cremas quieres, ej. "solo mayonesa" o "sin aji".',
       mostrar_opciones: Array.isArray(producto.opciones) && producto.opciones.length > 0,
       opciones: (producto.opciones ?? []).map((o) => ({ id: o, title: o })),
       error_mensaje: errorMensaje,
@@ -187,21 +186,14 @@ function manejarProducto(data: Record<string, unknown>): ScreenResponse {
   // admite cremas" en un producto que nunca mostro el selector de cremas.
   const presaRaw = producto.requiere_presa ? getString(data, 'presa') : undefined;
   const opcion = producto.opciones && producto.opciones.length > 0 ? getString(data, 'opcion') : undefined;
-
-  const cremas: Record<string, number> = {};
-  if (producto.lleva_cremas) {
-    for (const crema of carta.cremas) {
-      const cantidadCrema = getNumber(data, `crema_${crema}`);
-      if (cantidadCrema && cantidadCrema > 0) cremas[crema] = cantidadCrema;
-    }
-  }
+  const cremasNota = producto.lleva_cremas ? getString(data, 'cremas') : undefined;
 
   const nuevoItem: CartItem = {
     productoId,
     cantidad,
     ...(presaRaw === 'pierna' || presaRaw === 'pecho' ? { presa: presaRaw } : {}),
     ...(opcion ? { opcion } : {}),
-    ...(Object.keys(cremas).length > 0 ? { cremas } : {}),
+    ...(cremasNota && cremasNota.trim() ? { cremasNota: cremasNota.trim() } : {}),
   };
 
   const error = validarNuevoItem(nuevoItem, producto);
@@ -213,11 +205,10 @@ function manejarProducto(data: Record<string, unknown>): ScreenResponse {
 
   // routing_model solo valida la estructura del grafo AL SUBIR el archivo (no
   // admite ciclos ni rutas declaradas hacia atras), pero no restringe a que
-  // pantalla responde el servidor en tiempo real — "Seguir agregando" desde
-  // CARRITO ya vuelve a MENU sin estar declarado ahi, y funciona. Por eso tras
-  // agregar un producto se vuelve a la categoria (o al menu si era la promo)
-  // en vez de forzar el carrito.
-  return categoriaId ? construirCategoria(categoriaId, nuevoCartJson) : construirMenu(nuevoCartJson);
+  // pantalla responde el servidor en tiempo real. El dueno pidio que, tras
+  // agregar, siempre vuelva al menu principal con las categorias (no se quede
+  // en la categoria actual).
+  return construirMenu(nuevoCartJson);
 }
 
 // ---------- CARRITO ----------
@@ -405,8 +396,30 @@ export function handleFlowAction(body: FlowRequestBody): ScreenResponse | { data
 
   const data = body.data ?? {};
 
-  if (body.action === 'INIT' || body.action === 'BACK') {
+  if (body.action === 'INIT') {
     return construirMenu(getString(data, 'cart_json') ?? '[]');
+  }
+
+  if (body.action === 'BACK') {
+    // Reconstruye la MISMA pantalla a la que WhatsApp esta volviendo, con los
+    // datos que venga incluyendo (puede venir sin cart_json segun el cliente;
+    // en ese caso se muestra esa pantalla con carrito vacio en vez de, como
+    // antes, mandar siempre al MENU sin importar de donde volvia el usuario).
+    const cartJson = getString(data, 'cart_json') ?? '[]';
+    switch (body.screen) {
+      case 'CATEGORIA': {
+        const categoriaId = getString(data, 'categoria_id') ?? '';
+        return categoriaId ? construirCategoria(categoriaId, cartJson) : construirMenu(cartJson);
+      }
+      case 'CARRITO':
+        return construirCarrito(cartJson);
+      case 'ENTREGA':
+        return construirEntrega(cartJson);
+      case 'PAGO':
+        return construirPago(cartJson, getString(data, 'entrega_json') ?? '{}');
+      default:
+        return construirMenu(cartJson);
+    }
   }
 
   switch (body.screen) {
