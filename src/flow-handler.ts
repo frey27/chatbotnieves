@@ -43,6 +43,14 @@ function getString(data: Record<string, unknown>, key: string): string | undefin
   return undefined;
 }
 
+// Limites duros de Meta para NavigationList (title 30, description 20,
+// metadata 80) que la validacion al subir el flow.json NO revisa porque el
+// contenido es dinamico (lo arma el servidor en cada respuesta) — hay que
+// recortarlo nosotros mismos o WhatsApp rechaza la pantalla en vivo.
+function truncar(texto: string, max: number): string {
+  return texto.length > max ? `${texto.slice(0, max - 1)}…` : texto;
+}
+
 function getNumber(data: Record<string, unknown>, key: string): number | undefined {
   const value = data[key];
   if (typeof value === 'number') return value;
@@ -65,7 +73,7 @@ function construirMenu(cartJson: string): ScreenResponse {
     items.push({
       id: promo.id,
       ...(foto ? { start: { image: foto } } : {}),
-      'main-content': { title: `${EMOJI_PROMO} ${promo.nombre}`, metadata: `S/${promo.precio}` },
+      'main-content': { title: truncar(`${EMOJI_PROMO} ${promo.nombre}`, 30), metadata: `S/${promo.precio}` },
       'on-click-action': { name: 'data_exchange', payload: { selected: `promo:${promo.id}`, cart_json: cartJson } },
     });
   }
@@ -75,7 +83,7 @@ function construirMenu(cartJson: string): ScreenResponse {
     const emoji = EMOJI_CATEGORIA[categoria.id] ?? '🍽️';
     items.push({
       id: categoria.id,
-      'main-content': { title: `${emoji} ${categoria.nombre}`, metadata: `Desde S/${desde}` },
+      'main-content': { title: truncar(`${emoji} ${categoria.nombre}`, 30), metadata: `Desde S/${desde}` },
       'on-click-action': { name: 'data_exchange', payload: { selected: `categoria:${categoria.id}`, cart_json: cartJson } },
     });
   }
@@ -113,7 +121,7 @@ function construirCategoria(categoriaId: string, cartJson: string): ScreenRespon
     return {
       id: p.id,
       ...(foto ? { start: { image: foto } } : {}),
-      'main-content': { title: `${emojiCategoria} ${p.nombre}`, metadata: `S/${p.precio}` },
+      'main-content': { title: truncar(`${emojiCategoria} ${p.nombre}`, 30), metadata: `S/${p.precio}` },
       'on-click-action': {
         name: 'data_exchange',
         payload: { selected: `producto:${p.id}`, categoria_id: categoriaId, cart_json: cartJson },
@@ -150,16 +158,23 @@ function manejarCategoria(data: Record<string, unknown>): ScreenResponse {
 
 // ---------- PRODUCTO ----------
 
+interface EdicionCarrito {
+  indice: number;
+  item: CartItem;
+}
+
 function construirProducto(
   productoId: string,
   categoriaId: string | null,
   cartJson: string,
   errorMensaje = '',
+  edicion?: EdicionCarrito,
 ): ScreenResponse {
   const producto = buscarProducto(productoId);
   if (!producto) return construirMenu(cartJson);
 
   const fotoB64 = buscarFotoBase64(productoId);
+  const itemActual = edicion?.item;
 
   return {
     screen: 'PRODUCTO',
@@ -178,6 +193,14 @@ function construirProducto(
       mostrar_opciones: Array.isArray(producto.opciones) && producto.opciones.length > 0,
       opciones: (producto.opciones ?? []).map((o) => ({ id: o, title: o })),
       error_mensaje: errorMensaje,
+      // Al editar una linea ya existente del carrito, se precargan sus valores
+      // y el boton pasa a decir "Guardar cambios" en vez de "Agregar al pedido".
+      boton_texto: edicion ? '💾 Guardar cambios' : '➕ Agregar al pedido',
+      indice_edicion: edicion ? String(edicion.indice) : '',
+      cantidad_actual: String(itemActual?.cantidad ?? 1),
+      presa_actual: itemActual?.presa ?? '',
+      opcion_actual: itemActual?.opcion ?? '',
+      cremas_actual: itemActual?.cremasNota ?? '',
     },
   };
 }
@@ -187,9 +210,20 @@ function manejarProducto(data: Record<string, unknown>): ScreenResponse {
   const productoId = getString(data, 'producto_id') ?? '';
   const categoriaId = getString(data, 'categoria_id') || null;
   const cantidad = getNumber(data, 'cantidad') ?? 1;
+  const indiceEdicionTexto = getString(data, 'indice_edicion');
+  const indiceEdicion =
+    indiceEdicionTexto !== undefined && indiceEdicionTexto !== '' ? Number(indiceEdicionTexto) : undefined;
 
   const producto = buscarProducto(productoId);
   if (!producto) return construirMenu(cartJson);
+
+  if (getString(data, 'accion') === 'quitar_del_carrito' && indiceEdicion !== undefined) {
+    const items = parseCart(cartJson);
+    if (!Number.isNaN(indiceEdicion) && indiceEdicion >= 0 && indiceEdicion < items.length) {
+      items.splice(indiceEdicion, 1);
+    }
+    return construirCarrito(serializeCart(items));
+  }
 
   // Los campos de presa/opcion/cremas solo se leen si de verdad aplican a ESTE
   // producto. WhatsApp a veces reenvia valores "pegados" de la pantalla PRODUCTO
@@ -209,9 +243,19 @@ function manejarProducto(data: Record<string, unknown>): ScreenResponse {
   };
 
   const error = validarNuevoItem(nuevoItem, producto);
-  if (error) return construirProducto(productoId, categoriaId, cartJson, error);
+  if (error) {
+    const edicion =
+      indiceEdicion !== undefined && !Number.isNaN(indiceEdicion) ? { indice: indiceEdicion, item: nuevoItem } : undefined;
+    return construirProducto(productoId, categoriaId, cartJson, error, edicion);
+  }
 
   const cart = parseCart(cartJson);
+
+  if (indiceEdicion !== undefined && !Number.isNaN(indiceEdicion) && indiceEdicion >= 0 && indiceEdicion < cart.length) {
+    cart[indiceEdicion] = nuevoItem;
+    return construirCarrito(serializeCart(cart));
+  }
+
   cart.push(nuevoItem);
   const nuevoCartJson = serializeCart(cart);
 
@@ -239,13 +283,15 @@ function construirCarrito(cartJson: string): ScreenResponse {
       id: String(index),
       ...(foto ? { start: { image: foto } } : {}),
       'main-content': {
-        title: `${line.item.cantidad} x ${line.producto.nombre}`,
-        // 20 caracteres de limite en NavigationList: se recorta, el detalle
-        // completo igual aparece en el resumen final.
-        description: detalle ? detalle.slice(0, 20) : undefined,
-        metadata: `S/${line.subtotal} · Quitar`,
+        title: truncar(`${line.item.cantidad} x ${line.producto.nombre}`, 30),
+        // el detalle completo igual aparece en el resumen final, aqui solo cabe recortado.
+        description: detalle ? truncar(detalle, 20) : undefined,
+        metadata: `S/${line.subtotal} · Editar`,
       },
-      'on-click-action': { name: 'data_exchange', payload: { quitar_indice: String(index), cart_json: cartJson } },
+      'on-click-action': {
+        name: 'data_exchange',
+        payload: { editar_indice: String(index), producto_id: line.item.productoId, cart_json: cartJson },
+      },
     };
   });
 
@@ -269,13 +315,17 @@ function construirCarrito(cartJson: string): ScreenResponse {
 function manejarCarrito(data: Record<string, unknown>): ScreenResponse {
   const cartJson = getString(data, 'cart_json') ?? '[]';
   const selected = getString(data, 'selected');
-  const quitarIndice = getString(data, 'quitar_indice');
+  const editarIndiceTexto = getString(data, 'editar_indice');
+  const productoId = getString(data, 'producto_id');
 
-  if (quitarIndice !== undefined) {
+  if (editarIndiceTexto !== undefined && productoId) {
+    const indice = Number(editarIndiceTexto);
     const items = parseCart(cartJson);
-    const indice = Number(quitarIndice);
-    if (!Number.isNaN(indice) && indice >= 0 && indice < items.length) items.splice(indice, 1);
-    return construirCarrito(serializeCart(items));
+    const itemExistente = items[indice];
+    if (!Number.isNaN(indice) && itemExistente) {
+      return construirProducto(productoId, null, cartJson, '', { indice, item: itemExistente });
+    }
+    return construirCarrito(cartJson);
   }
 
   if (selected === 'seguir_agregando') return construirMenu(cartJson);

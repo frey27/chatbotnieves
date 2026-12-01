@@ -132,6 +132,12 @@ const productoScreen = {
       __example__: [{ id: 'Inca Kola', title: 'Inca Kola' }],
     },
     error_mensaje: { type: 'string', __example__: '' },
+    boton_texto: { type: 'string', __example__: '➕ Agregar al pedido' },
+    indice_edicion: { type: 'string', __example__: '' },
+    cantidad_actual: { type: 'string', __example__: '1' },
+    presa_actual: { type: 'string', __example__: '' },
+    opcion_actual: { type: 'string', __example__: '' },
+    cremas_actual: { type: 'string', __example__: '' },
   },
   layout: {
     type: 'SingleColumnLayout',
@@ -155,12 +161,14 @@ const productoScreen = {
         label: 'Cantidad',
         required: true,
         'data-source': Array.from({ length: 10 }, (_, i) => ({ id: String(i + 1), title: String(i + 1) })),
-        'init-value': '1',
+        'init-value': '${data.cantidad_actual}',
       },
       {
         type: 'If',
         condition: '${data.mostrar_opciones} == true',
-        then: [{ type: 'Dropdown', name: 'opcion', label: 'Opcion', 'data-source': '${data.opciones}' }],
+        then: [
+          { type: 'Dropdown', name: 'opcion', label: 'Opcion', 'data-source': '${data.opciones}', 'init-value': '${data.opcion_actual}' },
+        ],
       },
       {
         type: 'If',
@@ -175,6 +183,7 @@ const productoScreen = {
               { id: 'pierna', title: '🍗 Pierna', color: '#FFDF00' },
               { id: 'pecho', title: '🍗 Pecho', color: '#FFDF00' },
             ],
+            'init-value': '${data.presa_actual}',
           },
         ],
       },
@@ -183,14 +192,34 @@ const productoScreen = {
         condition: '${data.mostrar_cremas} == true',
         then: [
           textBody('${data.cremas_max_texto}'),
-          { type: 'TextArea', name: 'cremas', label: '🧂 Cremas', 'max-length': 200 },
+          { type: 'TextArea', name: 'cremas', label: '🧂 Cremas', 'max-length': 200, 'init-value': '${data.cremas_actual}' },
         ],
       },
-      footer('➕ Agregar al pedido', 'data_exchange', {
+      {
+        type: 'If',
+        condition: '${data.indice_edicion} != \'\'',
+        then: [
+          {
+            type: 'EmbeddedLink',
+            text: '🗑️ Quitar este producto del carrito',
+            'on-click-action': {
+              name: 'data_exchange',
+              payload: {
+                accion: 'quitar_del_carrito',
+                producto_id: '${data.producto_id}',
+                indice_edicion: '${data.indice_edicion}',
+                cart_json: '${data.cart_json}',
+              },
+            },
+          },
+        ],
+      },
+      footer('${data.boton_texto}', 'data_exchange', {
         accion: 'agregar',
         producto_id: '${data.producto_id}',
         categoria_id: '${data.categoria_id}',
         cart_json: '${data.cart_json}',
+        indice_edicion: '${data.indice_edicion}',
         cantidad: '${form.cantidad}',
         opcion: '${form.opcion}',
         presa: '${form.presa}',

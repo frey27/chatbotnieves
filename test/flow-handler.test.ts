@@ -134,7 +134,7 @@ describe('handleFlowAction', () => {
     expect(continuarItem?.['main-content'].metadata).toBe('Total: S/26');
   });
 
-  it('tocar una linea del carrito la quita (ya no hay pantalla separada de "quitar productos")', () => {
+  it('tocar una linea del carrito abre PRODUCTO precargado para editarla (ya no la borra directo)', () => {
     const cartJson = JSON.stringify([
       { productoId: 'octavo_pollo', cantidad: 1 },
       { productoId: 'gaseosa_1l', cantidad: 1, opcion: 'Inca Kola' },
@@ -150,11 +150,37 @@ describe('handleFlowAction', () => {
     // 2 productos + "seguir agregando" + "continuar"
     expect((res.data.list_items as unknown[]).length).toBe(4);
 
+    // Tocar la linea 0 (octavo_pollo) -> PRODUCTO precargado, no borra nada todavia
     res = handleFlowAction({
       version: '3.0',
       action: 'data_exchange',
       screen: 'CARRITO',
-      data: { quitar_indice: '0', cart_json: cartJson },
+      data: { editar_indice: '0', producto_id: 'octavo_pollo', cart_json: cartJson },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('PRODUCTO');
+    expect(res.data.indice_edicion).toBe('0');
+    expect(res.data.cantidad_actual).toBe('1');
+    expect(res.data.boton_texto).toBe('💾 Guardar cambios');
+    expect(JSON.parse(res.data.cart_json as string)).toHaveLength(2); // nada se borro aun
+
+    // Guardar cambios con otra cantidad -> reemplaza la linea 0, vuelve al CARRITO
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'PRODUCTO',
+      data: { producto_id: 'octavo_pollo', cart_json: cartJson, indice_edicion: '0', cantidad: '3' },
+    }) as { screen: string; data: Record<string, unknown> };
+    expect(res.screen).toBe('CARRITO');
+    const cartTrasEditar = JSON.parse(res.data.cart_json as string);
+    expect(cartTrasEditar).toHaveLength(2);
+    expect(cartTrasEditar[0]).toMatchObject({ productoId: 'octavo_pollo', cantidad: 3 });
+
+    // Desde la edicion, "quitar este producto" si lo elimina
+    res = handleFlowAction({
+      version: '3.0',
+      action: 'data_exchange',
+      screen: 'PRODUCTO',
+      data: { producto_id: 'octavo_pollo', cart_json: res.data.cart_json as string, indice_edicion: '0', accion: 'quitar_del_carrito' },
     }) as { screen: string; data: Record<string, unknown> };
     expect(res.screen).toBe('CARRITO');
     expect(JSON.parse(res.data.cart_json as string)).toHaveLength(1);
