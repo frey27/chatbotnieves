@@ -12,14 +12,14 @@ export async function sendFlowWelcomeMessage(to: string): Promise<void> {
     type: 'interactive',
     interactive: {
       type: 'flow',
-      body: { text: 'Hola, ¿qué tal? Toca el botón para hacer tu pedido.' },
+      body: { text: '¡Haz tu pedido rápidamente! 👉 Toca el botón para ver las opciones.' },
       action: {
         name: 'flow',
         parameters: {
           flow_message_version: '3',
           flow_token: randomUUID(),
           flow_id: config.WHATSAPP_FLOW_ID,
-          flow_cta: 'Hacer pedido',
+          flow_cta: 'Ver opciones',
           flow_action: 'data_exchange',
           mode: config.WHATSAPP_FLOW_MODE,
         },
